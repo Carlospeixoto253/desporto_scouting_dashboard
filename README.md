@@ -38,48 +38,23 @@ Este é uma ferramenta de **análise e scouting** para basquetebol em cadeira de
 
 ---
 
-## 🚀 Como Usar
+## 🚀 Como Executar (Dashboard Web)
 
-### Pré-requisitos
-
-Você precisa de:
-- Python 3.7 ou superior
-- (Navegador para abrir links do YouTube)
-
-### Instalação
-
-1. **Clone ou baixe o projeto**
-   ```bash
-   cd desporto_scouting_dashboard
-   ```
-
-2. **Verifique se o Python está instalado**
-   ```bash
-   python3 --version
-   ```
-
-### Como Rodar
-
-#### Modo Completo (Dashboard Completo)
+### Opção 1: Streamlit (Recomendado)
 ```bash
-python3 analise_atletas.py
+pip3 install streamlit pandas plotly
+streamlit run app.py
+```
+Acede em: http://localhost:8501
+
+### Opção 2: Docker
+```bash
+docker build -t scouting-dashboard .
+docker run -p 8501:8501 scouting-dashboard
 ```
 
-**Saída completa** com ranking, alertas, estatísticas e vídeos.
-
----
-
-#### Modo Resumido (Fast Mode)
-```bash
-python3 analise_atletas.py --resumo
-python3 analise_atletas.py -r
-```
-
-**Saída rápida** com:
-- Top 5 atletas por média
-- Atletas em destaque por posição
-- Média geral do time
-- Total de vídeos disponíveis
+### Opção 3: HTML Estático
+Abrir `dashboard.html` no navegador (dados embutidos).
 
 ---
 
@@ -87,10 +62,14 @@ python3 analise_atletas.py -r
 
 ```
 desporto_scouting_dashboard/
-├── README.md                      <-- Este arquivo
-├── analise_atletas.py              <-- Script principal
-└── data/
-    └── atletas.json                <-- Dados dos atletas (vídeos inclusos)
+├── README.md                          <-- Este arquivo
+├── app.py                              <-- App principal Streamlit (interactive)
+├── dashboard.html                      <-- Versão HTML estática
+├── Dockerfile                          <-- Para Dockerização
+├── requirements.txt                  <-- Dependências Python
+├── data/atletas.json                 <-- Dados dos atletas
+├── PARTILHAR.md                      <-- Guia para partilhar
+└── EXECUTAR.md                       <-- Guia de execução
 ```
 
 ---
@@ -106,160 +85,32 @@ Abra o arquivo e adicione novos atletas:
   {
     "codigo": "BBL050",
     "nome": "Novo Atleta",
-    "posicao": "Goleiro",
-    "idade": 30,
-    "velocidade": 80,
-    "forca": 85,
-    "resistencia": 88,
-    "tatico": 90,
-    "tecnica": 82,
-    "aberta": 85,
-    "video": "https://www.youtube.com/watch?v=seu_video_aqui"
-  },
-  {
-    "codigo": "BBL051",
-    "nome": "Outro Jogador",
-    "posicao": "Pivot",
-    "idade": 28,
-    "velocidade": 60,
-    "forca": 95,
-    "resistencia": 92,
-    "tatico": 85,
-    "tecnica": 78,
-    "aberta": 80
+    "posicao": "Extremo Direito",
+    "idade": 25,
+    "velocidade": 85,
+    "forca": 78,
+    "resistencia": 82,
+    "tatico": 75,
+    "tecnica": 80,
+    "aberta": 77,
+    "precisao": 88,
+    "video": "https://www.youtube.com/watch?v=video aqui",
+    "lancamentos": []
   }
 ]
 ```
 
-### Regras:
-
-- **Velocidade**: 0-100 (quanto maior, melhor)
-- **Forca**: Importante do basquetebol adaptado para posse de bola
-- **Resistência**: Atletas usam mais energia na cadeira
-- **Tático**: Coordenação com a equipe
-- **Técnica**: Controle na cadeira, passes, chutes
-- **Aberta**: Visão, divisão de jogo
-- **Video**: Valor atual vazio `"video": ""`, adicione link do YouTube quando disponível
-
 ---
 
-### Atletas Atuais
-- **82 atletas** (excluindo goleiros)
-- **Precisão de lançamentos** calculada para cada atleta (acertos/total)
-- **8 goleiros removidos** - esta ferramenta foca em jogadores de ataque/defesa
+## 📦 Ficheiros Criados para Partilha
 
----
-
-## 📋 Métodos do Script
-
-O arquivo `analise_atletas.py` possui as seguintes funções:
-
-| Função | Descrição |
-|--------|-----------|
-| `carregar_atletas(arquivo_json)` | Lê e valida o arquivo JSON |
-| `calcular_media_atleta(atleta)` | Calcula média geral de um atleta |
-| `ordenar_atletas_por_media(atletas)` | Ordena por média (maior → menor) |
-| `encontrar_atletas_quebraria(atletas, limite_min)` | Encontra atletas com atributos baixos |
-| `criar_dashboard(atletas, ...)` | Cria dashboard (modifica com tipo) |
-| `criar_dashboard_texto(...)` | Dashboard limpo e completo |
-| `criar_dashboard_resumo(...)` | Dashboard resumido rápido |
-| `main()` | Função principal do programa |
-
----
-
-## 💡 Personalização Sugerida
-
-### Ajustar Limite Mínimo de Alertas
-
-No script, altere a linha:
-```python
-atletas_quebraria = encontrar_atletas_quebraria(atletas, limite_min=70)
-```
-
-### Adicionar Mais Atributos
-
-Edite o JSON e o script para incluir novas métricas.
-
-### Salvar Dashboard em Arquivo
-
-Adicionar função para salvar o resultado em:
-- `.txt` → arquivo de texto
-- `.csv` → tabela para Excel
-- `.html` → página web
-
-Exemplo:
-```python
-with open('relatorio_dashboard.txt', 'w') as f:
-    f.write(dashboard_texto)
-```
-
----
-
-## 🎓 O Que Você Está Aprendendo
-
-Este projeto ensina programação Python aplicando:
-
-### Básico
-- ✅ Variáveis e dicionários
-- ✅ Listas e loops `for`
-- ✅ Funções
-- ✅ Arquivos (ler JSON)
-
-### Intermediário
-- ✅ Manipulação de dados
-- ✅ Cálculos estatísticos (média)
-- ✅ Ordenação de dados
-- ✅ Tratamento de erros
-
-### Avançado
-- ✅ Interface em texto
-- ✅ Formatação condicional
-- ✅ Lógica de negócio (idade/hora)
-
----
-
-## 🔮 Próxima Versão - Ideias
-
-- [ ] Salvar relatório em arquivo automático
-- [ ] Filtro por posição, idade, performance
-- [ ] Exportar para CSV/Excel
-- [ ] Interface visual com tabular
-- [ ] Comparação time X time
-- [ ] Bônus de posição (ex: pivot precisa mais de força)
-- [ ] Rank por atributo específico
-
----
-
-## 📞 Suporte / Comandos Úteis
-
-```bash
-# Modo completo
-python3 analise_atletas.py
-
-# Modo resumido
-python3 analise_atletas.py -r
-
-# Modo resumido (long option)
-python3 analise_atletas.py --resumo
-```
-
----
-
-## 📄 Licença
-
-Este projeto foi criado para fins educacionais e práticos.
-
----
-
-## 🙏 Por que Scouting em Basquetebol Adaptado?
-
-Essa ferramenta foi criada pensando specificamente no **basquetebol em cadeira de rodas**, desporto que:
-- É muito competitivo a nível internacional
-- Diferencia muito por atributos físicos (força resistência)
-- Precisa de técnicos experientes para identificar talentos
-- Pode salvar carreiras de atletas
-
-Você não precisa ser jogador para entender os números!
+| Ficheiro | Propósito |
+|----------|-----------|
+| `Dockerfile` | Build Docker |
+| `requirements.txt` | Dependências Python |
+| `.dockerignore` | Ignorar ficheiros no build |
+| `PARTILHAR.md` | Guia para partilhar |
+| `EXECUTAR.md` | Guia de execução |
 
 ---
 
