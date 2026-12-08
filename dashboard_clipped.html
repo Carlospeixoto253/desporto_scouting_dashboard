@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Scouting Cortado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .bg-primary { background-color: #1E3D59; }
+        .text-primary { color: #1E3D59; }
+        .bg-accent { background-color: #4CAF50; }
+        .text-accent { color: #4CAF50; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .stat-value { font-size: 2rem; font-weight: bold; color: #1E3D59; }
+        .stat-label { font-size: 0.875rem; color: #6B7280; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- HEADER COMPATTO -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <h1 class="text-2xl font-bold text-gray-900">🏀 Dashboard de Scouting - Basquetebol em Cadeira de Rodas</h1>
+            <p class="text-gray-600 text-sm">Análise de performance, atributos, lançamentos e scouting de atletas.</p>
+        </div>
+    </header>
+
+    <!-- KPIs RAPIDOS -->
+    <section class="max-w-7xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl p-4 text-center shadow">
+                <div class="text-3xl font-bold text-blue-600">10</div>
+                <div class="text-sm text-gray-600">Total de Atletas</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 text-center shadow">
+                <div class="text-3xl font-bold text-green-600">78.2</div>
+                <div class="text-sm text-gray-600">Média Geral</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 text-center shadow">
+                <div class="text-3xl font-bold text-purple-600">35.6%</div>
+                <div class="text-sm text-gray-600">Taxa de Acerto</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 text-center shadow">
+                <div class="text-3xl font-bold text-orange-600">28</div>
+                <div class="text-sm text-gray-600">Lançamentos Totais</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TABELA DE ATLETAS -->
+    <section class="max-w-7xl mx-auto px-4 pb-6">
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+            <div class="px-6 py-4 border-b">
+                <h2 class="text-xl font-semibold">📋 Lista de Atletas</h2>
+            </div>
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left">Código</th>
+                        <th class="px-4 py-2 text-left">Nome</th>
+                        <th class="px-4 py-2 text-left">Posição</th>
+                        <th class="px-4 py-2 text-left">Idade</th>
+                        <th class="px-4 py-2 text-left">Média</th>
+                        <th class="px-4 py-2 text-left">Acerto %</th>
+                    </tr>
+                </thead>
+                <tbody id="atletas-table">
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <script>
+        const atletas = [
+            { codigo: "JOG009", nome: "Igor Souza", posicao: "Pivô", idade: 34, media_geral: 82.14, precisao_lancamentos: 45.5 },
+            { codigo: "JOG010", nome: "Leonardo Alves", posicao: "Pivô", idade: 26, media_geral: 85.14, precisao_lancamentos: 38.1 },
+            { codigo: "JOG011", nome: "Zachary Rocha", posicao: "Pivô", idade: 35, media_geral: 80.0, precisao_lancamentos: 45.5 },
+            { codigo: "JOG012", nome: "Pedro Rocha", posicao: "Pivô", idade: 36, media_geral: 79.71, precisao_lancamentos: 31.4 },
+            { codigo: "JOG013", nome: "Igor Luz", posicao: "Pivô", idade: 21, media_geral: 78.43, precisao_lancamentos: 35.7 }
+        ];
+
+        const tbody = document.getElementById('atletas-table');
+        atletas.forEach(a => {
+            tbody.innerHTML += `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-4 py-2 font-mono">${a.codigo}</td>
+                    <td class="px-4 py-2 font-medium">${a.nome}</td>
+                    <td class="px-4 py-2">${a.posicao}</td>
+                    <td class="px-4 py-2">${a.idade}</td>
+                    <td class="px-4 py-2 font-bold text-blue-600">${a.media_geral}</td>
+                    <td class="px-4 py-2">${a.precisao_lancamentos}%</td>
+                </tr>
+            `;
+        });
+    </script>
+</body>
+</html>
