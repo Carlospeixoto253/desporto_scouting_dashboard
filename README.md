@@ -4,6 +4,47 @@
 
 ---
 
+## 🤝 Partilha com o Colega
+
+Este projeto pode ser partilhado de duas formas:
+
+### 1. Via Docker (Partilha Local)
+```bash
+# Correr o dashboard
+docker build -t scouting-dashboard .
+docker run -p 8501:8501 scouting-dashboard
+
+# O colega acede ao teu IP local: http://TEU_IP:8501
+```
+
+### 2. Via Streamlit Community Cloud (Recomendado)
+1. Faz push do projeto para GitHub (ver abaixo)
+2. Criar conta em [streamlit.io/cloud](https://streamlit.io/cloud)
+3. Connectar o repositório
+4. Dashboard fica online automaticamente
+
+---
+
+## 👥 Colabore no GitHub
+
+```bash
+# 1. Fork ou clone
+git clone https://github.com/Carlospeixoto253/desporto_scouting_dashboard.git
+cd desporto_scouting_dashboard
+
+# 2. Criar branch para novas funcionalidades
+git checkout -b minha-funcionalidade
+
+# 3. Fazer alterações e commit
+git add .
+git commit -m "Descrição das alterações"
+git push origin minha-funcionalidade
+
+# 4. Criar Pull Request no GitHub
+```
+
+---
+
 ## 📌 O Que É Este Projeto?
 
 Este é uma ferramenta de **análise e scouting** para basquetebol em cadeira de rodas (sem goleiros). O sistema lê dados de performance de atletas e gera dashboards profissionais para ajudam técnicos e diretores na seleção e avaliação.
@@ -101,6 +142,21 @@ Abra o arquivo e adicione novos atletas:
 ```
 
 ---
+
+## 🎥 ARQUIVOS PARA EDIÇÃO DE VÍDEO
+
+A pasta `video_cuts/` contém todas as versões cortadas e editáveis para vídeo. Abra o arquivo `INDEX.HTML` para navegar entre todos.
+
+### Fluxo Sugerido para Vídeo:
+
+1. **Abertura (5s)** - `quick_transition.html`
+2. **Resumo Executivo (8s)** - `summary_cards.html`
+3. **Tabela de atletas (6s)** - `dashboard_clipped.html`
+4. **Shot Chart (12s)** - `shot_chart_viewer.html` ou `shot_chart_interactive.html`
+5. **Comparação (10s)** - `comparacao_atletas.html` ou `comparison_split.html`
+6. **Stats em tempo real (live)** - `stats_overlay.html`
+7. **Tela Final (5s)** - `fullscreen_stats.html`
+8. **Exportação (5s)** - `export_tools.html`
 
 ## 📦 Ficheiros Criados para Partilha
 
