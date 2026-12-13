@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stats Overlay - Para Vídeo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .animate-pulse-soft {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-transparent">
+    <!-- OVERLAY DE ESTATISTICAS -->
+    <div class="fixed top-4 right-4 z-50 bg-white/95 backdrop-blur-sm rounded-xl shadow-2xl p-4 min-w-[300px] border border-gray-200">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-bold text-gray-900">📊 Estatísticas Ao Vivo</h3>
+            <button id="close-overlay" class="text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+        
+        <!-- KPIs DINAMICOS -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="text-center p-3 bg-blue-50 rounded-lg">
+                <div id="live-total" class="text-2xl font-bold text-blue-600">0</div>
+                <div class="text-xs text-gray-600">Lançamentos</div>
+            </div>
+            <div class="text-center p-3 bg-green-50 rounded-lg">
+                <div id="live-made" class="text-2xl font-bold text-green-600">0</div>
+                <div class="text-xs text-gray-600">Acertos</div>
+            </div>
+            <div class="text-center p-3 bg-orange-50 rounded-lg">
+                <div id="live-pct" class="text-2xl font-bold text-orange-600">0%</div>
+                <div class="text-xs text-gray-600">Taxa</div>
+            </div>
+            <div class="text-center p-3 bg-purple-50 rounded-lg">
+                <div id="live-assists" class="text-2xl font-bold text-purple-600">0</div>
+                <div class="text-xs text-gray-600">Assistências</div>
+            </div>
+        </div>
+        
+        <!-- PROGRESSO -->
+        <div class="mb-3">
+            <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-600">Desempenho</span>
+                <span id="perf-value" class="font-medium">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="perf-bar" class="bg-gradient-to-r from-blue-500 to-green-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <!-- ULTIMO LANCAMENTO -->
+        <div id="last-shot" class="text-center py-2 px-3 rounded-lg bg-gray-50">
+            <div class="text-xs text-gray-500 mb-1">Último lançamento</div>
+            <div class="flex items-center justify-center gap-2">
+                <span id="last-coords" class="text-sm font-mono">--:--</span>
+                <span id="last-result" class="text-xs px-2 py-0.5 rounded-full">-</span>
+            </div>
+        </div>
+        
+        <!-- BOTAO DE FECHAR -->
+        <div class="mt-4 text-center">
+            <button id="minimize" class="text-xs text-gray-500 hover:text-gray-700">Minimizar</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDICAO RAPIDA -->
+    <div id="quick-edit-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold mb-4">➕ Adicionar Lançamento</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Posição X (-25 a 25)</label>
+                    <input type="number" id="input-x" class="w-full border border-gray-300 rounded-lg px-3 py-2" value="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Posição Y (-2 a 10)</label>
+                    <input type="number" id="input-y" class="w-full border border-gray-300 rounded-lg px-3 py-2" value="5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Resultado</label>
+                    <select id="input-result" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                        <option value="acertou">✅ Cesto</option>
+                        <option value="errou">❌ Errou</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="flex justify-end gap-3 mt-6">
+                <button id="cancel-edit" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancelar</button>
+                <button id="save-shot" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTAO FLUTUANTE -->
+    <button id="fab-button" class="fixed bottom-6 right-6 z-40 w-14 h-14 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center transition-all">
+        <span class="text-2xl">+</span>
+    </button>
+
+    <script>
+        let stats = {
+            total: 0,
+            made: 0,
+            assists: 0
+        };
+
+        function updateStats() {
+            document.getElementById('live-total').textContent = stats.total;
+            document.getElementById('live-made').textContent = stats.made;
+            document.getElementById('live-pct').textContent = stats.total > 0 ? `${Math.round((stats.made/stats.total)*100)}%` : '0%';
+            document.getElementById('perf-value').textContent = stats.total > 0 ? `${Math.round((stats.made/stats.total)*100)}%` : '0%';
+            
+            const pct = stats.total > 0 ? (stats.made/stats.total)*100 : 0;
+            document.getElementById('perf-bar').style.width = `${pct}%`;
+            document.getElementById('perf-bar').className = `bg-gradient-to-r ${pct > 50 ? 'from-green-500 to-blue-500' : 'from-red-500 to-orange-500'} h-2.5 rounded-full transition-all duration-300`;
+        }
+
+        function addShot(x, y, result) {
+            stats.total++;
+            if (result === 'acertou') stats.made++;
+            
+            const coordText = `${x}:${y}`;
+            const resultEl = document.getElementById('last-result');
+            const coordsEl = document.getElementById('last-coords');
+            
+            coordsEl.textContent = coordText;
+            resultEl.textContent = result === 'acertou' ? 'ACERTOU' : 'ERROU';
+            resultEl.className = `text-xs px-2 py-0.5 rounded-full font-medium animate-pulse-soft ${result === 'acertou' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`;
+            
+            updateStats();
+            
+            // Notificação
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 left-4 z-50 px-4 py-2 rounded-lg shadow-lg text-white font-medium text-sm animate-fadeIn`;
+            notification.style.backgroundColor = result === 'acertou' ? '#10b981' : '#ef4444';
+            notification.textContent = result === 'acertou' ? '🎯 Cesto!' : '❌ Errou';
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'fadeOut 0.5s forwards';
+                setTimeout(() => notification.remove(), 500);
+            }, 1500);
+        }
+
+        // Event listeners
+        document.getElementById('close-overlay').addEventListener('click', () => {
+            document.querySelector('[class*="fixed top-4 right-4"]').style.display = 'none';
+        });
+
+        document.getElementById('fab-button').addEventListener('click', () => {
+            document.getElementById('quick-edit-modal').classList.remove('hidden');
+            document.getElementById('quick-edit-modal').classList.add('items-center');
+        });
+
+        document.getElementById('cancel-edit').addEventListener('click', () => {
+            document.getElementById('quick-edit-modal').classList.add('hidden');
+            document.getElementById('quick-edit-modal').classList.remove('items-center');
+        });
+
+        document.getElementById('save-shot').addEventListener('click', () => {
+            const x = parseInt(document.getElementById('input-x').value) || 0;
+            const y = parseInt(document.getElementById('input-y').value) || 5;
+            const result = document.getElementById('input-result').value;
+            
+            addShot(x, y, result);
+            
+            document.getElementById('quick-edit-modal').classList.add('hidden');
+            document.getElementById('quick-edit-modal').classList.remove('items-center');
+            document.getElementById('input-x').value = 0;
+            document.getElementById('input-y').value = 5;
+        });
+
+        document.getElementById('minimize').addEventListener('click', () => {
+            document.querySelector('[class*="fixed top-4 right-4"]').style.display = 'none';
+        });
+
+        // Inicializar
+        updateStats();
+        
+        // Adicionar alguns tiros de exemplo
+        setTimeout(() => {
+            addShot(10, 5, 'acertou');
+            addShot(-15, 8, 'errou');
+            addShot(5, 2, 'acertou');
+        }, 1000);
+    </script>
+</body>
+</html>

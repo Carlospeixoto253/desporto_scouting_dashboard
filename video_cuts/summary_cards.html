@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumo Executivo - Scouting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        
+        .gradient-text {
+            background: linear-gradient(90deg, #1E3D59, #4CAF50);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card-shadow {
+            box-shadow: 
+                rgba(50, 50, 100, 0.15) 0px 10px 30px -10px,
+                rgba(50, 50, 100, 0.05) 0px 4px 10px -5px;
+        }
+        
+        .stat-primary { color: #1E3D59; }
+        .stat-success { color: #10b981; }
+        .stat-warning { color: #f59e0b; }
+        .stat-info { color: #3b82f6; }
+        
+        .count-up {
+            font-size: 3rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 font-sans antialiased">
+    <!-- HEADER COM TÍTULO GRANDE -->
+    <header class="text-center py-16 px-4">
+        <h1 class="text-5xl md:text-6xl font-black mb-6 gradient-text">
+            Dashboard de Scouting
+        </h1>
+        <p class="text-xl text-slate-600 max-w-2xl mx-auto">
+            Basquetebol em Cadeira de Rodas - Análise de Performance dos Atletas
+        </p>
+    </header>
+
+    <!-- KPIs PRINCIPAIS -->
+    <section class="px-4 pb-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- Total de Atletas -->
+                <div class="bg-white rounded-2xl p-6 text-center card-shadow">
+                    <div class="text-6xl font-black count-up stat-primary" id="kpi-total">0</div>
+                    <div class="text-lg font-semibold text-slate-600 mt-2">Total de Atletas</div>
+                </div>
+                
+                <!-- Média Geral -->
+                <div class="bg-white rounded-2xl p-6 text-center card-shadow">
+                    <div class="text-5xl font-black count-up stat-success" id="kpi-avg">0</div>
+                    <div class="text-lg font-semibold text-slate-600 mt-2">Média Geral</div>
+                </div>
+                
+                <!-- Acertos -->
+                <div class="bg-white rounded-2xl p-6 text-center card-shadow">
+                    <div class="text-5xl font-black count-up stat-warning" id="kpi-made">0</div>
+                    <div class="text-lg font-semibold text-slate-600 mt-2">Acertos</div>
+                </div>
+                
+                <!-- Taxa de Acerto -->
+                <div class="bg-white rounded-2xl p-6 text-center card-shadow">
+                    <div class="text-5xl font-black count-up stat-info" id="kpi-pct">0%</div>
+                    <div class="text-lg font-semibold text-slate-600 mt-2">Taxa de Acerto</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- POSIÇÕES DESTACADAS -->
+    <section class="px-4 pb-8">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-8 text-slate-800">Posições por Atleta</h2>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="bg-blue-50 rounded-xl p-4 text-center">
+                    <div class="text-3xl mb-2">⚪</div>
+                    <div class="font-semibold text-slate-700">Pivô</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROGRESSO DOS LANÇAMENTOS -->
+    <section class="px-4 pb-8">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-8 text-slate-800">Progresso dos Lançamentos</h2>
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-600">Progresso Geral</span>
+                        <span id="progress-text" class="font-bold">0/0 lançamentos</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-3">
+                        <div id="progress-bar" class="bg-gradient-to-r from-blue-500 to-green-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="text-center p-4 bg-green-50 rounded-lg">
+                        <div id="count-made" class="text-3xl font-black text-green-600">0</div>
+                        <div class="text-sm text-slate-600">Acertou</div>
+                    </div>
+                    <div class="text-center p-4 bg-red-50 rounded-lg">
+                        <div id="count-missed" class="text-3xl font-black text-red-600">0</div>
+                        <div class="text-sm text-slate-600">Errou</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RANKING DOS ATLETAS -->
+    <section class="px-4 pb-16">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center mb-8 text-slate-800">Ranking - Melhores Atletas</h2>
+            <div class="space-y-3">
+                <div class="bg-white rounded-xl p-4 card-shadow flex items-center">
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center font-bold text-green-600 mr-4">1</div>
+                    <div class="flex-1">
+                        <div class="font-semibold text-slate-800">Leonardo Alves</div>
+                        <div class="text-sm text-slate-500">Pivô • 26 anos</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xl font-black text-slate-800" id="rank1">0.0</div>
+                        <div class="text-sm text-slate-500">Média geral</div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-4 card-shadow flex items-center">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-600 mr-4">2</div>
+                    <div class="flex-1">
+                        <div class="font-semibold text-slate-800">Igor Souza</div>
+                        <div class="text-sm text-slate-500">Pivô • 34 anos</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xl font-black text-slate-800" id="rank2">0.0</div>
+                        <div class="text-sm text-slate-500">Média geral</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Dados
+        const atletas = [
+            { nome: "Leonardo Alves", codigo: "JOG010", posicao: "Pivô", idade: 26, forca: 100, velocidade: 53, resistencia: 92, tatico: 85, tecnica: 71, aberta: 75, precisao: 83 },
+            { nome: "Igor Souza", codigo: "JOG009", posicao: "Pivô", idade: 34, forca: 93, velocidade: 50, resistencia: 95, tatico: 82, tecnica: 81, aberta: 78, precisao: 90 },
+            { nome: "Zachary Rocha", codigo: "JOG011", posicao: "Pivô", idade: 35, forca: 91, velocidade: 59, resistencia: 89, tatico: 80, tecnica: 73, aberta: 81, precisao: 84 }
+        ];
+
+        const lancamentos = {
+            "JOG010": [{x: 1, y: 2, resultado: "cesto"}, {x: 3, y: 4, resultado: "cesto"}, {x: 5, y: 6, resultado: "cesto"}, {x: 7, y: 8, resultado: "cesto"}, {x: 9, y: 10, resultado: "cesto"}, {x: 11, y: 12, resultado: "cesto"}],
+            "JOG009": [{x: 1, y: 2, resultado: "cesto"}, {x: 3, y: 4, resultado: "cesto"}, {x: 5, y: 6, resultado: "cesto"}, {x: 7, y: 8, resultado: "cesto"}, {x: 9, y: 10, resultado: "falhou"}, {x: 11, y: 12, resultado: "falhou"}]
+        };
+
+        // Contar lançamentos
+        let totalLancamentos = 0;
+        let acertos = 0;
+        
+        Object.values(lancamentos).forEach(shots => {
+            totalLancamentos += shots.length;
+            acertos += shots.filter(s => s.resultado === "cesto").length;
+        });
+
+        // Calcular média geral
+        const mediaGeral = atletas.reduce((sum, a) => sum + (a.forca + a.velocidade + a.resistencia + a.tatico + a.tecnica + a.aberta + a.precisao) / 7, 0) / atletas.length;
+        atletas.sort((a, b) => (b.forca + b.velocidade + b.resistencia + b.tatico + b.tecnica + b.aberta + b.precisao) - (a.forca + a.velocidade + a.resistencia + a.tatico + a.tecnica + a.aberta + a.precisao));
+
+        // Animações de contagem
+        function animateCount(element, target, duration = 1500) {
+            let start = 0;
+            const increment = target / (duration / 16);
+            const id = setInterval(() => {
+                start += increment;
+                if (start >= target) {
+                    element.textContent = target.toFixed(1);
+                    clearInterval(id);
+                } else {
+                    element.textContent = Math.floor(start).toString();
+                }
+            }, 16);
+            return id;
+        }
+
+        // Executar animações ao carregar
+        window.addEventListener('load', () => {
+            animateCount(document.getElementById('kpi-total'), atletas.length);
+            animateCount(document.getElementById('kpi-avg'), Math.round(mediaGeral));
+            animateCount(document.getElementById('kpi-made'), acertos);
+            animateCount(document.getElementById('kpi-pct'), Math.round((acertos / totalLancamentos) * 100));
+            
+            document.getElementById('progress-text').textContent = `${acertos}/${totalLancamentos} lançamentos`;
+            document.getElementById('progress-bar').style.width = `${(acertos / totalLancamentos) * 100}%`;
+            
+            document.getElementById('count-made').textContent = acertos;
+            document.getElementById('count-missed').textContent = totalLancamentos - acertos;
+            
+            document.getElementById('rank1').textContent = ((atletas[0].forca + atletas[0].velocidade + atletas[0].resistencia + atletas[0].tatico + atletas[0].tecnica + atletas[0].aberta + atletas[0].precisao) / 7).toFixed(1);
+            document.getElementById('rank2').textContent = ((atletas[1].forca + atletas[1].velocidade + atletas[1].resistencia + atletas[1].tatico + atletas[1].tecnica + atletas[1].aberta + atletas[1].precisao) / 7).toFixed(1);
+        });
+    </script>
+</body>
+</html>

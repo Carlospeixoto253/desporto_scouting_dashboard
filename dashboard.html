@@ -62,18 +62,36 @@
         .form-group label { display: block; font-weight: 600; margin-bottom: 5px; }
         .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
         .attrs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        
+        .comparison-section { display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+        .comparison-card { flex: 1; min-width: 300px; }
+        .canvas-container { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+        canvas { height: 200px; width: 300px; }
+        
+        .highlight { font-weight: bold; padding: 5px 10px; border-radius: 5px; }
     </style>
 </head>
 <body>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        var atletasParaComparar = [];
+        var charts = [];
+    </script>
     <div class="container">
         <h1>🏀 Dashboard de Scouting</h1>
         <p class="subtitle">Basquetebol Adaptado - Análise, Edição de Atletas e Campo de Lançamentos</p>
         
         <div class="stats">
-            <div class="stat-card"><div class="stat-value" id="totalAtletas">82</div><div class="stat-label">Total</div></div>
-            <div class="stat-card"><div class="stat-value" id="mediaTime">0.00</div><div class="stat-label">Média Equipe</div></div>
-            <div class="stat-card"><div class="stat-value" id="totalVideos">0</div><div class="stat-label">Vídeos</div></div>
+            <div class="stat-card"><div class="stat-value" id="totalAtletas">0</div><div class="stat-label">Total</div></div>
+            <div class="stat-card"><div class="stat-value" id="mediaTime">0.00</div><div class="stat-label">Média</div></div>
             <div class="stat-card"><div class="stat-value" id="totalLanc">0</div><div class="stat-label">Lançamentos</div></div>
+            <div class="stat-card">
+                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem;" onclick="filtrarPorZona('proxima')">Zona Próxima</button>
+                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem; margin-top: 5px;" onclick="filtrarPorZona('exterior')">Zona Exterior</button>
+            </div>
+            <div class="stat-card">
+                <button class="btn btn-secondary" style="padding: 10px 20px;" onclick="compararAtletas()">Comparar Atletas</button>
+            </div>
         </div>
         
         <div class="actions-bar">
@@ -104,43 +122,153 @@
             </div>
             
             <div class="court-panel">
-                <h3 id="courtTitle">🏀 Mapa de Lançamentos</h3>
-                <p id="courtSubtitle" style="font-size: 0.85rem; color: #555; margin-bottom: 10px;">Selecione um atleta</p>
+                <h3 id="courtTitle">🏀 Campo Interativo de Basquetebol</h3>
+                <p id="courtSubtitle">Selecione um atleta para visualizar e editar os lançamentos</p>
+
+                <!-- Barra de Modos de Interação -->
+                <div class="court-toolbar">
+                    <button class="court-mode-btn active" id="modeViewBtn" onclick="setCourtMode('view')">👁️ Ver</button>
+                    <button class="court-mode-btn btn-make" id="modeMakeBtn" onclick="setCourtMode('add_make')">🎯 + Cesto</button>
+                    <button class="court-mode-btn btn-miss" id="modeMissBtn" onclick="setCourtMode('add_miss')">❌ + Falha</button>
+                    <button class="court-mode-btn btn-del" id="modeDelBtn" onclick="setCourtMode('delete')">🗑️ Apagar</button>
+                </div>
+
+                <!-- Filtros por Zona -->
+                <div class="court-zones-bar">
+                    <span class="zone-pill active" onclick="filterCourtZone('all', this)">Todas as Zonas</span>
+                    <span class="zone-pill" onclick="filterCourtZone('garrafao', this)">🏀 Garrafão</span>
+                    <span class="zone-pill" onclick="filterCourtZone('mid', this)">🎯 Mid-Range</span>
+                    <span class="zone-pill" onclick="filterCourtZone('3pt', this)">🔥 3-Pontos</span>
+                </div>
+
+                <div class="court-status-msg" id="courtStatusMsg">💡 Passe o rato sobre um lançamento para ver detalhes.</div>
                 
-                <div class="court-container" id="courtContainer">
-                    <svg class="court-svg" viewBox="-30 -5 60 45" preserveAspectRatio="none">
-                        <rect x="-28" y="-2" width="56" height="42" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.5"/>
-                        <path d="M -22 0 L -22 15 A 20 20 0 0 0 22 15 L 22 0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
-                        <rect x="-8" y="0" width="16" height="19" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
-                        <circle cx="0" cy="19" r="6" fill="none" stroke="#94a3b8" stroke-width="0.8" stroke-dasharray="2,2"/>
-                        <line x1="-3" y1="0" x2="3" y2="0" stroke="#0f172a" stroke-width="1.5"/>
-                        <circle cx="0" cy="1.5" r="1.5" fill="none" stroke="#16a34a" stroke-width="0.8"/>
+                <div class="court-container" id="courtContainer" onclick="onCourtClick(event)" onmousemove="onCourtMouseMove(event)" onmouseleave="onCourtMouseLeave()">
+                    <!-- Tooltip flutuante -->
+                    <div id="shotTooltip" class="shot-tooltip"></div>
+
+                    <svg class="court-svg" id="courtSvg" viewBox="-28 -5 56 42" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <!-- Padrão de Madeira Realista (Hardwood Floor) -->
+                            <pattern id="woodPattern" width="10" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+                                <rect width="10" height="2" fill="#d99b53"/>
+                                <line x1="0" y1="0.9" x2="10" y2="0.9" stroke="#be7a36" stroke-width="0.1"/>
+                                <line x1="0" y1="2" x2="10" y2="2" stroke="#a06020" stroke-width="0.15"/>
+                                <line x1="5" y1="0" x2="5" y2="1" stroke="#b06d28" stroke-width="0.1"/>
+                                <line x1="9.5" y1="1" x2="9.5" y2="2" stroke="#b06d28" stroke-width="0.1"/>
+                            </pattern>
+                            <linearGradient id="paintGradient" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#1e3d59" stop-opacity="0.9"/>
+                                <stop offset="100%" stop-color="#172a3a" stop-opacity="0.95"/>
+                            </linearGradient>
+                            <linearGradient id="backboardGlass" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="rgba(255,255,255,0.8)"/>
+                                <stop offset="100%" stop-color="rgba(220,240,255,0.9)"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- PISO EXTERIOR DA QUADRA (Borda Preta/Madeira Escura) -->
+                        <rect x="-27.5" y="-4" width="55" height="40" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+                        
+                        <!-- PISO PRINCIPAL EM MADEIRA -->
+                        <rect x="-26" y="-2.5" width="52" height="37" rx="1" fill="url(#woodPattern)" stroke="#ffffff" stroke-width="0.8"/>
+
+                        <!-- GARRAFÃO / PAINT (Zona Restritiva com Pintura Azul Profissional) -->
+                        <rect x="-7.5" y="-2.5" width="15" height="19" fill="url(#paintGradient)" stroke="#ffffff" stroke-width="0.8"/>
+
+                        <!-- CÍRCULO DE LANCE LIVRE (Garrafão) -->
+                        <!-- Semicírculo tracejado (topo) -->
+                        <path d="M -6 16.5 A 6 6 0 0 1 6 16.5" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-dasharray="1.2,1.2"/>
+                        <!-- Semicírculo sólido (base) -->
+                        <path d="M -6 16.5 A 6 6 0 0 0 6 16.5" fill="none" stroke="#ffffff" stroke-width="0.8"/>
+
+                        <!-- ÁREA RESTRITA DA CESTA (Semi-círculo sob o aro) -->
+                        <path d="M -2.5 1.5 A 2.5 2.5 0 0 1 2.5 1.5" fill="none" stroke="#ffffff" stroke-width="0.6"/>
+
+                        <!-- MARCAÇÕES DE LANCE LIVRE (Traces no garrafão) -->
+                        <line x1="-8" y1="4" x2="-7.5" y2="4" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="-8" y1="7" x2="-7.5" y2="7" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="-8" y1="11" x2="-7.5" y2="11" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="-8" y1="14" x2="-7.5" y2="14" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="7.5" y1="4" x2="8" y2="4" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="7.5" y1="7" x2="8" y2="7" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="7.5" y1="11" x2="8" y2="11" stroke="#ffffff" stroke-width="0.8"/>
+                        <line x1="7.5" y1="14" x2="8" y2="14" stroke="#ffffff" stroke-width="0.8"/>
+
+                        <!-- LINHA DE 3 PONTOS PROFISSIONAL (FIBA 6.75m / NBA 7.24m) -->
+                        <path d="M -20.5 -2.5 L -20.5 11.5 A 20.5 20.5 0 0 0 20.5 11.5 L 20.5 -2.5" fill="none" stroke="#ffffff" stroke-width="0.9"/>
+
+                        <!-- MEIO CAMPO & CÍRCULO CENTRAL -->
+                        <line x1="-26" y1="34.5" x2="26" y2="34.5" stroke="#ffffff" stroke-width="0.9"/>
+                        <path d="M -6 34.5 A 6 6 0 0 0 6 34.5" fill="none" stroke="#ffffff" stroke-width="0.9"/>
+                        <path d="M -6 34.5 A 6 6 0 0 1 6 34.5" fill="none" stroke="#ffffff" stroke-width="0.5" stroke-dasharray="1,1"/>
+                        
+                        <!-- LOGO DE BASQUETEBOL NO CENTRO -->
+                        <circle cx="0" cy="34.5" r="3" fill="#ea580c" stroke="#ffffff" stroke-width="0.5"/>
+                        <path d="M -3 34.5 H 3 M 0 31.5 V 37.5" stroke="#ffffff" stroke-width="0.4"/>
+                        <path d="M -2.1 32.4 C -0.5 33.5 -0.5 35.5 -2.1 36.6 M 2.1 32.4 C 0.5 33.5 0.5 35.5 2.1 36.6" stroke="#ffffff" stroke-width="0.3" fill="none"/>
+
+                        <!-- ESTRUTURA DA TABELA E CESTO DE BASQUETE REALISTA -->
+                        <rect x="-1" y="-2.5" width="2" height="1.7" fill="#475569"/>
+                        <rect x="-3.6" y="-0.8" width="7.2" height="0.5" fill="url(#backboardGlass)" stroke="#0f172a" stroke-width="0.4" rx="0.1"/>
+                        <rect x="-1.2" y="-0.8" width="2.4" height="0.3" fill="none" stroke="#dc2626" stroke-width="0.3"/>
+                        
+                        <!-- Aro da Cesta (Laranja Profissional #ff5500) -->
+                        <circle cx="0" cy="1.3" r="1.3" fill="none" stroke="#ff5500" stroke-width="1.1"/>
+                        <circle cx="0" cy="1.3" r="0.9" fill="none" stroke="#ea580c" stroke-width="0.3"/>
+                        
+                        <!-- Rede da Cesta (Grid Branca) -->
+                        <path d="M -1.2 1.3 L -0.7 3.2 L 0.7 3.2 L 1.2 1.3 M -0.7 3.2 L 0 4.2 L 0.7 3.2" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="0.35"/>
+
+                        <!-- GRUPO DINÂMICO DE LANÇAMENTOS -->
                         <g id="shotsGroup"></g>
+
+                        <!-- RETÍCULO/CROSSHAIR DINÂMICO -->
+                        <g id="cursorGroup" style="pointer-events: none; opacity: 0;">
+                            <circle id="cursorCircle" cx="0" cy="0" r="1.5" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="0.4" stroke-dasharray="0.8,0.8"/>
+                            <line id="cursorH" x1="-30" y1="0" x2="30" y2="0" stroke="rgba(96,165,250,0.3)" stroke-width="0.2"/>
+                            <line id="cursorV" x1="0" y1="-10" x2="0" y2="40" stroke="rgba(96,165,250,0.3)" stroke-width="0.2"/>
+                        </g>
                     </svg>
                 </div>
-                
-                <div class="shot-stats">
-                    <div class="shot-stat-box">
-                        <div class="shot-stat-val" id="statAcertos">0</div>
-                        <div class="shot-stat-lbl">Acertos</div>
+
+                <!-- Estatísticas de Eficiência por Zona -->
+                <div class="zone-breakdown">
+                    <div class="zone-card">
+                        <div class="zone-card-val" id="zoneGarrafaoPct">0%</div>
+                        <div class="zone-card-lbl">🏀 Garrafão</div>
                     </div>
-                    <div class="shot-stat-box">
-                        <div class="shot-stat-val" id="statTotal">0</div>
-                        <div class="shot-stat-lbl">Total</div>
+                    <div class="zone-card">
+                        <div class="zone-card-val" id="zoneMidPct" style="color: #60a5fa;">0%</div>
+                        <div class="zone-card-lbl">🎯 Mid-Range</div>
                     </div>
-                    <div class="shot-stat-box">
-                        <div class="shot-stat-val" id="statPct" style="color: #16a34a;">0.0%</div>
-                        <div class="shot-stat-lbl">Precisão</div>
+                    <div class="zone-card">
+                        <div class="zone-card-val" id="zone3ptPct" style="color: #f59e0b;">0%</div>
+                        <div class="zone-card-lbl">🔥 3-Pontos</div>
+                    </div>
+                </div>
+
+                <!-- Estatísticas Gerais Totais -->
+                <div class="shot-stats" style="width:100%;">
+                    <div class="shot-stat-box" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);">
+                        <div class="shot-stat-val" id="statAcertos" style="color:#34d399;">0</div>
+                        <div class="shot-stat-lbl" style="color:#9ca3af;">Acertos 🎯</div>
+                    </div>
+                    <div class="shot-stat-box" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);">
+                        <div class="shot-stat-val" id="statTotal" style="color:#f9fafb;">0</div>
+                        <div class="shot-stat-lbl" style="color:#9ca3af;">Total 🏀</div>
+                    </div>
+                    <div class="shot-stat-box" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);">
+                        <div class="shot-stat-val" id="statPct" style="color: #34d399;">0.0%</div>
+                        <div class="shot-stat-lbl" style="color:#9ca3af;">Precisão Total</div>
                     </div>
                 </div>
                 
-                <div id="videoContainer" style="width: 100%; text-align: center;">
-                    <a id="videoLink" href="#" target="_blank" class="btn btn-secondary" style="display: none; width: 100%; text-decoration: none; padding: 8px;">🎥 Ver Vídeo</a>
+                <div id="videoContainer" style="width: 100%; text-align: center; margin-top:10px;">
+                    <a id="videoLink" href="#" target="_blank" class="btn btn-secondary" style="display: none; width: 100%; text-decoration: none; padding: 10px; border-radius:10px; font-weight:bold;">🎥 Ver Vídeo do Atleta</a>
                 </div>
             </div>
         </div>
-    </div>
-    
     <div id="atletaModal" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="fecharModal()">&times;</span>
@@ -235,19 +363,235 @@
             }
         }
         
-        function selecionarAtleta(idx) {
-            atletaSelecionadoIdx = idx;
-            renderizarTabela();
+        // Funcionalidades Adicionais
+        var atletasParaComparar = [];
+
+        function filtrarPorZona(zona) {
+            var a = atletas[atletaSelecionadoIdx];
+            if (!a) return;
+            var group = document.getElementById('shotsGroup');
+            group.innerHTML = '';
+            
+            var lancamentosFiltrados = a.lancamentos.filter(l => {
+                var distAoCesto = Math.sqrt(Math.pow(l.x, 2) + Math.pow(l.y - 15, 2));
+                if (zona === 'proxima') return distAoCesto <= 6;
+                if (zona === 'exterior') return distAoCesto > 6;
+                return true;
+            });
+
+            lancamentosFiltrados.forEach(function(l) {
+                var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', l.x);
+                circle.setAttribute('cy', l.y);
+                circle.setAttribute('r', '1.2');
+                circle.setAttribute('fill', l.resultado === 'cesto' ? '#16a34a' : '#dc2626');
+                group.appendChild(circle);
+            });
+            alert('Filtrando por zona: ' + zona + ' (' + lancamentosFiltrados.length + ' lançamentos)');
+        }
+
+        function compararAtletas() {
+            var modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <span class="close-btn" onclick="this.parentElement.parentElement.remove()">×</span>
+                    <h2>Comparar Atletas</h2>
+                    <p>Selecione dois atletas para comparar:</p>
+                    <div id="listaAtletas"></div>
+                    <button class="btn" style="margin-top:20px" onclick="executarComparacao()">Comparar Selecionados</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            var lista = document.getElementById('listaAtletas');
+            atletas.forEach((a, i) => {
+                lista.innerHTML += `<label><input type="checkbox" value="${i}"> ${a.nome}</label><br>`;
+            });
         }
         
+        function executarComparacao() {
+            try {
+                var checks = document.querySelectorAll('#listaAtletas input:checked');
+                if (checks.length !== 2) {
+                    alert('Por favor, selecione exatamente 2 atletas.');
+                    return;
+                }
+                var a1 = atletas[checks[0].value];
+                var a2 = atletas[checks[1].value];
+                var modal = document.querySelector('.modal-content');
+                modal.innerHTML = `
+                    <span class="close-btn" onclick="this.parentElement.parentElement.remove(); charts.forEach(c => c.destroy()); charts = [];">×</span>
+                    <h2 style="background:linear-gradient(90deg, #1e3d59, #4ecca3); -webkit-background-clip: text; color:transparent; text-align:center;">Comparação de Atletas</h2>
+                    <div style="display:flex; justify-content:center; margin-bottom:20px; gap:20px; text-align:center;">
+                        <div class="highlight" style="background:#1e3d59; color:#4ecca3;">${a1.nome} (${a1.posicao})</div>
+                        <div style="align-self:center;">⚔️</div>
+                        <div class="highlight" style="background:#1e3d59; color:#4ecca3;">${a2.nome} (${a2.posicao})</div>
+                    </div>
+                    <div class="comparison-section">
+                        <div class="comparison-card">
+                            <h3 style="color:#dc2626; text-align:center; margin-bottom:15px;"${a1.nome}"</h3>
+                            <canvas id="canvas1"></canvas>
+                        </div>
+                        <div class="comparison-card">
+                            <h3 style="color:#16a34a; text-align:center; margin-bottom:15px;"${a2.nome}"</h3>
+                            <canvas id="canvas2"></canvas>
+                        </div>
+                    </div>
+                    <div class="canvas-container">
+                        <div style="text-align:center; padding:10px 20px; background:#f0f4f8; border-radius:10px;">
+                            <small style="color:#666;">Atleta 1</small><br><small style="color:#1e3d59; font-weight:bold;">${a1.nome}</small><br><small>Precisão:</small><strong style="color:#16a34a;"> ${a1.precisao}%</strong>
+                        </div>
+                        <div style="align-self:center; font-size:2rem; color:#1e3d59;">⚔️</div>
+                        <div style="text-align:center; padding:10px 20px; background:#f0f4f8; border-radius:10px;">
+                            <small style="color:#666;">Atleta 2</small><br><small style="color:#1e3d59; font-weight:bold;">${a2.nome}</small><br><small>Precisão:</small><strong style="color:#16a34a;"> ${a2.precisao}%</strong>
+                        </div>
+                    </div>
+                `;
+                
+                // Primeiro gráfico (atleta selecionado)
+                charts[0] = new Chart(document.getElementById('canvas1'), {
+                    type: 'radar',
+                    data: {
+                        labels: ['Força', 'Velocidade', 'Resistência', 'Tático', 'Técnica', 'Aberta', 'Precisão'],
+                        datasets: [{
+                            label: a1.nome,
+                            data: [a1.forca, a1.velocidade, a1.resistencia, a1.tatico, a1.tecnica, a1.aberta, a1.precisao],
+                            backgroundColor: 'rgba(220, 38, 38, 0.2)',
+                            borderColor: '#dc2626',
+                            pointBackgroundColor: '#dc2626'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: { stepSize: 20, color: '#1e3d59' },
+                                grid: { color: '#94a3b8' },
+                                pointLabels: { color: '#1e3d59', font: { size: 12, weight: 'bold' } }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+                // Segundo gráfico (atleta selecionado)
+                charts[1] = new Chart(document.getElementById('canvas2'), {
+                    type: 'radar',
+                    data: {
+                        labels: ['Força', 'Velocidade', 'Resistência', 'Tático', 'Técnica', 'Aberta', 'Precisão'],
+                        datasets: [{
+                            label: a2.nome,
+                            data: [a2.forca, a2.velocidade, a2.resistencia, a2.tatico, a2.tecnica, a2.aberta, a2.precisao],
+                            backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                            borderColor: '#16a34a',
+                            pointBackgroundColor: '#16a34a'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: { stepSize: 20, color: '#1e3d59' },
+                                grid: { color: '#94a3b8' },
+                                pointLabels: { color: '#1e3d59', font: { size: 12, weight: 'bold' } }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            } catch (error) {
+                alert('Erro ao criar gráficos: ' + error.message);
+                console.error(error);
+            }
+        }
+        
+        
+        // VARIÁVEIS GLOBAIS DA QUADRA INTERATIVA
+        var courtMode = 'view'; // 'view', 'add_make', 'add_miss', 'delete'
+        var currentZoneFilter = 'all'; // 'all', 'garrafao', 'mid', '3pt'
+
+        function setCourtMode(mode) {
+            courtMode = mode;
+            document.querySelectorAll('.court-mode-btn').forEach(b => b.classList.remove('active'));
+            var status = document.getElementById('courtStatusMsg');
+            var container = document.getElementById('courtContainer');
+            
+            if (mode === 'view') {
+                document.getElementById('modeViewBtn').classList.add('active');
+                status.textContent = '💡 Passe o rato sobre um lançamento para ver estatísticas detalhadas.';
+                container.style.cursor = 'default';
+            } else if (mode === 'add_make') {
+                document.getElementById('modeMakeBtn').classList.add('active');
+                status.textContent = '🎯 Clica em qualquer ponto da quadra para adicionar um CESTO.';
+                container.style.cursor = 'crosshair';
+            } else if (mode === 'add_miss') {
+                document.getElementById('modeMissBtn').classList.add('active');
+                status.textContent = '❌ Clica em qualquer ponto da quadra para adicionar uma FALHA.';
+                container.style.cursor = 'crosshair';
+            } else if (mode === 'delete') {
+                document.getElementById('modeDelBtn').classList.add('active');
+                status.textContent = '🗑️ Clica sobre um lançamento marcado para apaga-lo.';
+                container.style.cursor = 'pointer';
+            }
+        }
+
+        function filterCourtZone(zone, el) {
+            currentZoneFilter = zone;
+            document.querySelectorAll('.zone-pill').forEach(p => p.classList.remove('active'));
+            if (el) el.classList.add('active');
+            renderizarQuadra(atletaSelecionadoIdx);
+        }
+
+        function getShotDistance(x, y) {
+            var hoopX = 0, hoopY = 1.3;
+            var dx = x - hoopX;
+            var dy = y - hoopY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function getShotZone(x, y) {
+            var dist = getShotDistance(x, y);
+            if (dist <= 6.8 || (Math.abs(x) <= 7.5 && y <= 16.5)) {
+                return 'garrafao';
+            } else if (dist > 20.5 || (Math.abs(x) >= 20.5 && y <= 11.5)) {
+                return '3pt';
+            } else {
+                return 'mid';
+            }
+        }
+
+        function getZoneNamePT(zoneKey) {
+            if (zoneKey === 'garrafao') return '🏀 Garrafão (Paint)';
+            if (zoneKey === '3pt') return '🔥 Linha de 3-Pontos';
+            return '🎯 Mid-Range (Médio Porte)';
+        }
+
         function renderizarQuadra(idx) {
             var a = atletas[idx];
             if (!a) return;
             
             document.getElementById('courtTitle').textContent = '🏀 ' + a.nome;
-            document.getElementById('courtSubtitle').textContent = a.posicao + ' • Média: ' + calcularMedia(a);
+            document.getElementById('courtSubtitle').textContent = a.posicao + ' • Média Geral: ' + calcularMedia(a);
             
             var lancamentos = a.lancamentos || [];
+            
+            // Filtragem por Zona se ativa
+            var lancamentosExibidos = lancamentos.filter(function(l) {
+                if (currentZoneFilter === 'all') return true;
+                return getShotZone(l.x, l.y) === currentZoneFilter;
+            });
+
             var acertos = lancamentos.filter(l => l.resultado === 'cesto').length;
             var total = lancamentos.length;
             var pct = total > 0 ? ((acertos / total) * 100).toFixed(1) + '%' : '0.0%';
@@ -255,11 +599,27 @@
             document.getElementById('statAcertos').textContent = acertos;
             document.getElementById('statTotal').textContent = total;
             document.getElementById('statPct').textContent = pct;
+
+            // Estatísticas por Zona
+            var garrafaoL = lancamentos.filter(l => getShotZone(l.x, l.y) === 'garrafao');
+            var garrafaoMake = garrafaoL.filter(l => l.resultado === 'cesto').length;
+            var garrafaoPct = garrafaoL.length > 0 ? ((garrafaoMake / garrafaoL.length) * 100).toFixed(0) + '%' : '0%';
+            document.getElementById('zoneGarrafaoPct').textContent = garrafaoPct + ' (' + garrafaoMake + '/' + garrafaoL.length + ')';
+
+            var midL = lancamentos.filter(l => getShotZone(l.x, l.y) === 'mid');
+            var midMake = midL.filter(l => l.resultado === 'cesto').length;
+            var midPct = midL.length > 0 ? ((midMake / midL.length) * 100).toFixed(0) + '%' : '0%';
+            document.getElementById('zoneMidPct').textContent = midPct + ' (' + midMake + '/' + midL.length + ')';
+
+            var t3L = lancamentos.filter(l => getShotZone(l.x, l.y) === '3pt');
+            var t3Make = t3L.filter(l => l.resultado === 'cesto').length;
+            var t3Pct = t3L.length > 0 ? ((t3Make / t3L.length) * 100).toFixed(0) + '%' : '0%';
+            document.getElementById('zone3ptPct').textContent = t3Pct + ' (' + t3Make + '/' + t3L.length + ')';
             
             var videoLink = document.getElementById('videoLink');
             if (a.video && a.video.trim() !== '') {
                 videoLink.href = a.video;
-                videoLink.style.display = 'inline-block';
+                videoLink.style.display = 'block';
             } else {
                 videoLink.style.display = 'none';
             }
@@ -267,23 +627,135 @@
             var group = document.getElementById('shotsGroup');
             group.innerHTML = '';
             
-            lancamentos.forEach(function(l) {
+            lancamentosExibidos.forEach(function(l, originalIndex) {
+                var isMake = l.resultado === 'cesto';
                 var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
                 circle.setAttribute('cx', l.x);
                 circle.setAttribute('cy', l.y);
-                circle.setAttribute('r', '1.2');
-                circle.setAttribute('fill', l.resultado === 'cesto' ? '#16a34a' : '#dc2626');
-                circle.setAttribute('stroke', '#fff');
-                circle.setAttribute('stroke-width', '0.3');
+                circle.setAttribute('r', '1.4');
+                circle.setAttribute('class', 'shot-dot');
+                circle.setAttribute('fill', isMake ? '#10b981' : '#ef4444');
+                circle.setAttribute('stroke', '#ffffff');
+                circle.setAttribute('stroke-width', '0.4');
                 
-                var title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-                title.textContent = 'Resultado: ' + (l.resultado === 'cesto' ? 'Cesto 🎯' : 'Falhou ❌') + ' (X: ' + l.x + ', Y: ' + l.y + ')';
-                circle.appendChild(title);
-                
+                var dist = getShotDistance(l.x, l.y).toFixed(1);
+                var zoneName = getZoneNamePT(getShotZone(l.x, l.y));
+
+                // Interatividade com Tooltip flutuante
+                circle.addEventListener('mouseenter', function(evt) {
+                    showShotTooltip(evt, l, dist, zoneName);
+                });
+                circle.addEventListener('mousemove', function(evt) {
+                    moveShotTooltip(evt);
+                });
+                circle.addEventListener('mouseleave', function() {
+                    hideShotTooltip();
+                });
+
+                // Clique para apagar no modo delete
+                circle.addEventListener('click', function(evt) {
+                    if (courtMode === 'delete') {
+                        evt.stopPropagation();
+                        a.lancamentos.splice(a.lancamentos.indexOf(l), 1);
+                        renderizarTabela();
+                    }
+                });
+
                 group.appendChild(circle);
             });
         }
-        
+
+        // TOOLTIP E EVENTOS DE RATO
+        function showShotTooltip(evt, l, dist, zoneName) {
+            var tooltip = document.getElementById('shotTooltip');
+            var isMake = l.resultado === 'cesto';
+            tooltip.innerHTML = '<strong>' + (isMake ? '🎯 CESTO CONVERTIDO' : '❌ LANÇAMENTO FALHADO') + '</strong>' +
+                '<span class="' + (isMake ? 'badge-make' : 'badge-miss') + '">' + zoneName + '</span><br>' +
+                'Distância: <b>' + dist + ' m</b> da cesta<br>' +
+                'Coordenadas: (X: ' + l.x.toFixed(1) + ', Y: ' + l.y.toFixed(1) + ')';
+            tooltip.style.display = 'block';
+            moveShotTooltip(evt);
+        }
+
+        function moveShotTooltip(evt) {
+            var tooltip = document.getElementById('shotTooltip');
+            var container = document.getElementById('courtContainer');
+            var rect = container.getBoundingClientRect();
+            var x = evt.clientX - rect.left;
+            var y = evt.clientY - rect.top;
+            tooltip.style.left = x + 'px';
+            tooltip.style.top = (y - 10) + 'px';
+        }
+
+        function hideShotTooltip() {
+            document.getElementById('shotTooltip').style.display = 'none';
+        }
+
+        // INTERAÇÃO AO CLICAR NA QUADRA (ADICIONAR CESTO OU FALHA)
+        function getSVGCoordinates(evt) {
+            var svg = document.getElementById('courtSvg');
+            var pt = svg.createSVGPoint();
+            pt.x = evt.clientX;
+            pt.y = evt.clientY;
+            var cursorPoint = pt.matrixTransform(svg.getScreenCTM().inverse());
+            return {
+                x: Number(cursorPoint.x.toFixed(2)),
+                y: Number(cursorPoint.y.toFixed(2))
+            };
+        }
+
+        function onCourtClick(evt) {
+            if (courtMode === 'view' || courtMode === 'delete') return;
+            var a = atletas[atletaSelecionadoIdx];
+            if (!a) return;
+            
+            var coords = getSVGCoordinates(evt);
+            if (!a.lancamentos) a.lancamentos = [];
+
+            if (courtMode === 'add_make') {
+                a.lancamentos.push({ x: coords.x, y: coords.y, resultado: 'cesto' });
+            } else if (courtMode === 'add_miss') {
+                a.lancamentos.push({ x: coords.x, y: coords.y, resultado: 'falhou' });
+            }
+
+            renderizarTabela();
+        }
+
+        function onCourtMouseMove(evt) {
+            var coords = getSVGCoordinates(evt);
+            var cursorGroup = document.getElementById('cursorGroup');
+            var cursorCircle = document.getElementById('cursorCircle');
+            var cursorH = document.getElementById('cursorH');
+            var cursorV = document.getElementById('cursorV');
+
+            if (courtMode === 'add_make' || courtMode === 'add_miss') {
+                cursorGroup.style.opacity = '1';
+                cursorCircle.setAttribute('cx', coords.x);
+                cursorCircle.setAttribute('cy', coords.y);
+                cursorH.setAttribute('y1', coords.y);
+                cursorH.setAttribute('y2', coords.y);
+                cursorV.setAttribute('x1', coords.x);
+                cursorV.setAttribute('x2', coords.x);
+
+                var actionText = courtMode === 'add_make' ? '🎯 Clicar para CESTO' : '❌ Clicar para FALHA';
+                var dist = getShotDistance(coords.x, coords.y).toFixed(1);
+                document.getElementById('courtStatusMsg').textContent = actionText + ' (X: ' + coords.x + 'm, Y: ' + coords.y + 'm • ' + dist + 'm da cesta)';
+            } else {
+                cursorGroup.style.opacity = '0';
+            }
+        }
+
+        function onCourtMouseLeave() {
+            document.getElementById('cursorGroup').style.opacity = '0';
+            if (courtMode === 'add_make') {
+                document.getElementById('courtStatusMsg').textContent = '🎯 Clica em qualquer ponto da quadra para adicionar um CESTO.';
+            } else if (courtMode === 'add_miss') {
+                document.getElementById('courtStatusMsg').textContent = '❌ Clica em qualquer ponto da quadra para adicionar uma FALHA.';
+            } else if (courtMode === 'view') {
+                document.getElementById('courtStatusMsg').textContent = '💡 Passe o rato sobre um lançamento para ver estatísticas detalhadas.';
+            }
+        }
+
         function filtrarTabela() { renderizarTabela(); }
         
         function abrirModalNovo() {

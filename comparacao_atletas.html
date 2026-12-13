@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparação de Atletas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .radar-chart {
+            background: linear-gradient(135deg, #1a3c1a 0%, #2a5a2a 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .player-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .player-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- HEADER -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-4">
+            <h1 class="text-2xl font-bold text-gray-900">📊 Comparação de Atletas</h1>
+            <p class="text-gray-600 text-sm">Compare os atributos de diferentes jogadores</p>
+        </div>
+    </header>
+
+    <!-- SELECAO DE JOGADORES -->
+    <section class="max-w-5xl mx-auto px-4">
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+            <h2 class="text-lg font-semibold mb-4">Selecione os atletas a comparar</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <select id="player1" class="border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="igor">Igor Souza (JOG009)</option>
+                    <option value="leonardo">Leonardo Alves (JOG010)</option>
+                    <option value="zachary">Zachary Rocha (JOG011)</option>
+                </select>
+                <select id="player2" class="border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="igor">Igor Souza (JOG009)</option>
+                    <option value="leonardo">Leonardo Alves (JOG010)</option>
+                    <option value="zachary">Zachary Rocha (JOG011)</option>
+                </select>
+                <button id="compare-btn" class="bg-blue-500 hover:bg-blue-600 text-white rounded-lg px-4 py-2 font-medium">Comparar</button>
+            </div>
+        </div>
+
+        <!-- CARD DOS JOGADORES -->
+        <div id="comparison-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        </div>
+
+        <!-- GRAFICO RADAR -->
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+            <h2 class="text-lg font-semibold mb-4">Análise Radar de Atributos</h2>
+            <div class="radar-chart">
+                <canvas id="radarChart" width="400" height="400"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const jogadores = {
+            igor: {
+                nome: "Igor Souza",
+                codigo: "JOG009",
+                posicao: "Pivô",
+                idade: 34,
+                velocidade: 50,
+                forca: 93,
+                resistencia: 95,
+                tatico: 82,
+                tecnica: 81,
+                aberta: 78,
+                precisao: 90,
+                video: "https://youtube.com/watch?v=video_jog009"
+            },
+            leonardo: {
+                nome: "Leonardo Alves",
+                codigo: "JOG010",
+                posicao: "Pivô",
+                idade: 26,
+                velocidade: 53,
+                forca: 100,
+                resistencia: 92,
+                tatico: 85,
+                tecnica: 71,
+                aberta: 75,
+                precisao: 83,
+                video: "https://youtube.com/watch?v=video_jog010"
+            },
+            zachary: {
+                nome: "Zachary Rocha",
+                codigo: "JOG011",
+                posicao: "Pivô",
+                idade: 35,
+                velocidade: 59,
+                forca: 91,
+                resistencia: 89,
+                tatico: 80,
+                tecnica: 73,
+                aberta: 81,
+                precisao: 84,
+                video: "https://youtube.com/watch?v=video_jog011"
+            }
+        };
+
+        let chart = null;
+
+        function createPlayerCard(jogador, isSecond = false) {
+            const atributos = ['velocidade', 'forca', 'resistencia', 'tatico', 'tecnica', 'aberta', 'precisao'];
+            const media = atributos.reduce((sum, attr) => sum + jogador[attr], 0) / atributos.length;
+            
+            return `
+                <div class="bg-white rounded-xl shadow-lg player-card" style="background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)">
+                    <div class="p-6">
+                        <div class="text-center mb-4">
+                            <h3 class="text-xl font-bold text-gray-900">${jogador.nome}</h3>
+                            <p class="text-gray-600">${jogador.codigo} • ${jogador.posicao}</p>
+                            <p class="text-gray-500 text-sm">Idade: ${jogador.idade} • Média: ${media.toFixed(1)}</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            ${atributos.map(attr => `
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-600">${attr.charAt(0).toUpperCase() + attr.slice(1)}</span>
+                                        <span class="font-medium text-gray-900">${jogador[attr]}</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-blue-500 h-2 rounded-full" style="width: ${jogador[attr]}%"></div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t border-gray-200 text-center">
+                            <a href="${jogador.video}" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">
+                                ▶ Assista ao vídeo do atleta
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateComparison() {
+            const p1 = document.getElementById('player1').value;
+            const p2 = document.getElementById('player2').value;
+            
+            const section = document.getElementById('comparison-section');
+            section.innerHTML = `
+                <div class="lg:col-span-1">
+                    ${createPlayerCard(jogadores[p1])}
+                </div>
+                <div class="lg:col-span-1">
+                    ${createPlayerCard(jogadores[p2])}
+                </div>
+            `;
+            
+            updateRadarChart();
+        }
+
+        function updateRadarChart() {
+            const p1 = document.getElementById('player1').value;
+            const p2 = document.getElementById('player2').value;
+            const jogador1 = jogadores[p1];
+            const jogador2 = jogadores[p2];
+            
+            const labels = ['Velocidade', 'Força', 'Resistência', 'Tático', 'Técnica', 'Aberta', 'Precisão'];
+            const data1 = [jogador1.velocidade, jogador1.forca, jogador1.resistencia, jogador1.tatico, jogador1.tecnica, jogador1.aberta, jogador1.precisao];
+            const data2 = [jogador2.velocidade, jogador2.forca, jogador2.resistencia, jogador2.tatico, jogador2.tecnica, jogador2.aberta, jogador2.precisao];
+            
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            
+            if (chart) chart.destroy();
+            
+            chart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: jogador1.nome,
+                            data: data1,
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            borderColor: '#3b82f6',
+                            borderWidth: 2
+                        },
+                        {
+                            label: jogador2.nome,
+                            data: data2,
+                            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                            borderColor: '#10b981',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0,0,0,0.1)' },
+                            grid: { color: 'rgba(0,0,0,0.1)' },
+                            point: { tickStepDirection: -1 },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById('compare-btn').addEventListener('click', updateComparison);
+        
+        // Inicializar
+        updateComparison();
+    </script>
+</body>
+</html>

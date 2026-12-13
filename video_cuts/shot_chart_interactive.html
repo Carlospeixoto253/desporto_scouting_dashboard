@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shot Chart Interativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .court-bg {
+            background: linear-gradient(135deg, #1a3c1a 0%, #2a5a2a 100%);
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .shot-made { fill: #10b981; stroke: #ffffff; stroke-width: 2; }
+        .shot-missed { fill: #ef4444; stroke: #ffffff; stroke-width: 2; }
+        .arrow { stroke: #ffffff; stroke-width: 2; marker-end: url(#arrowhead); }
+        .grid-lines { stroke: rgba(255,255,255,0.1); stroke-width: 1; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-100 to-slate-200">
+    <!-- HEADER -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-5xl mx-auto px-6 py-6 text-center">
+            <h1 class="text-3xl font-bold text-slate-800">🏀 Shot Chart - Análise de Lançamentos</h1>
+            <p class="text-slate-600 mt-2">Visualização interativa dos lançamentos dos atletas</p>
+        </div>
+    </header>
+
+    <!-- CONTROLES -->
+    <section class="max-w-5xl mx-auto px-6 py-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <select id="atleta-select" class="col-span-1 bg-white border border-gray-300 rounded-lg px-4 py-2 text-lg">
+                <option value="">Selecione um atleta...</option>
+                <option value="igor">Igor Souza (JOG009)</option>
+                <option value="leonardo">Leonardo Alves (JOG010)</option>
+                <option value="zachary">Zachary Rocha (JOG011)</option>
+            </select>
+            <button id="reset-view" class="bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg px-4 py-2 font-medium">🔄 Reset</button>
+            <button id="show-stats" class="bg-blue-500 hover:bg-blue-600 text-white rounded-lg px-4 py-2 font-medium">📊 Estatísticas</button>
+        </div>
+
+        <!-- ESTATISTICAS RAPIDAS -->
+        <div id="stats-panel" class="bg-white rounded-xl shadow-lg p-6 mb-6 hidden">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="text-center p-4 bg-green-50 rounded-lg">
+                    <div id="stat-made-count" class="text-3xl font-bold text-green-600">0</div>
+                    <div class="text-sm text-slate-600">Acertos</div>
+                </div>
+                <div class="text-center p-4 bg-red-50 rounded-lg">
+                    <div id="stat-missed-count" class="text-3xl font-bold text-red-600">0</div>
+                    <div class="text-sm text-slate-600">Erros</div>
+                </div>
+                <div class="text-center p-4 bg-blue-50 rounded-lg">
+                    <div id="stat-success-rate" class="text-3xl font-bold text-blue-600">0%</div>
+                    <div class="text-sm text-slate-600">Taxa Acerto</div>
+                </div>
+                <div class="text-center p-4 bg-purple-50 rounded-lg">
+                    <div id="stat-avg-distance" class="text-3xl font-bold text-purple-600">0.0m</div>
+                    <div class="text-sm text-slate-600">Distância Média</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRAFICO -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <canvas id="shot-chart" width="800" height="500"></canvas>
+        </div>
+    </section>
+
+    <script>
+        // Dados dos lançamentos
+        const lancamentos = {
+            igor: {
+                nome: "Igor Souza",
+                lancamentos: [
+                    {x: -10.59, y: 4.45, resultado: "falhou"},
+                    {x: 24.32, y: 6.24, resultado: "falhou"},
+                    {x: 3.44, y: 7.92, resultado: "cesto"},
+                    {x: -3.47, y: -1.75, resultado: "cesto"},
+                    {x: -9.65, y: 5.44, resultado: "cesto"},
+                    {x: -8.1, y: 4.0, resultado: "falhou"},
+                    {x: -17.54, y: 7.3, resultado: "falhou"},
+                    {x: 2.07, y: 5.82, resultado: "cesto"},
+                    {x: 19.26, y: 2.82, resultado: "falhou"},
+                    {x: 5.48, y: 0.56, resultado: "cesto"}
+                ]
+            },
+            leonardo: {
+                nome: "Leonardo Alves",
+                lancamentos: [
+                    {x: 5.04, y: -1.88, resultado: "falhou"},
+                    {x: -11.08, y: 5.54, resultado: "falhou"},
+                    {x: -1.51, y: -1.23, resultado: "cesto"},
+                    {x: 24.89, y: 1.06, resultado: "falhou"},
+                    {x: -6.9, y: 1.47, resultado: "falhou"},
+                    {x: -12.02, y: 1.68, resultado: "cesto"},
+                    {x: -3.85, y: 0.52, resultado: "falhou"},
+                    {x: -22.13, y: -0.09, resultado: "falhou"},
+                    {x: 7.52, y: 1.87, resultado: "falhou"},
+                    {x: -3.52, y: 2.48, resultado: "falhou"}
+                ]
+            },
+            zachary: {
+                nome: "Zachary Rocha",
+                lancamentos: [
+                    {x: 22.62, y: 4.4, resultado: "falhou"},
+                    {x: 1.01, y: 1.99, resultado: "cesto"},
+                    {x: -2.81, y: 9.32, resultado: "falhou"},
+                    {x: 13.29, y: 7.26, resultado: "falhou"},
+                    {x: -12.31, y: 6.66, resultado: "cesto"},
+                    {x: -12.17, y: 8.47, resultado: "cesto"},
+                    {x: -20.41, y: 4.53, resultado: "falhou"},
+                    {x: 5.93, y: 5.86, resultado: "falhou"},
+                    {x: -7.07, y: 0.5, resultado: "falhou"},
+                    {x: 4.31, y: -0.49, resultado: "falhou"}
+                ]
+            }
+        };
+
+        let chart = null;
+        let currentAtleta = '';
+
+        // Função para criar o gráfico
+        function createShotChart(atletaKey) {
+            const atleta = lancamentos[atletaKey];
+            const shots = atleta.lancamentos;
+
+            // Calcular estatísticas
+            const made = shots.filter(s => s.resultado === 'cesto').length;
+            const missed = shots.length - made;
+            const successRate = shots.length > 0 ? Math.round((made / shots.length) * 100) : 0;
+            
+            // Calcular distância média do cesto (0,0)
+            const avgDistance = shots.reduce((sum, s) => sum + Math.sqrt(s.x*s.x + s.y*s.y), 0) / shots.length;
+
+            // Atualizar estatísticas
+            document.getElementById('stat-made-count').textContent = made;
+            document.getElementById('stat-missed-count').textContent = missed;
+            document.getElementById('stat-success-rate').textContent = successRate + '%';
+            document.getElementById('stat-avg-distance').textContent = avgDistance.toFixed(1) + 'm';
+            document.getElementById('stats-panel').classList.remove('hidden');
+
+            // Criar dados para o gráfico
+            const shotData = shots.map(s => ({
+                x: s.x,
+                y: s.y,
+                result: s.resultado,
+                r: Math.sqrt(s.x*s.x + s.y*s.y)
+            }));
+
+            // Desenhar campo e pontos
+            if (chart) chart.destroy();
+
+            chart = new Chart(document.getElementById('shot-chart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Acertou',
+                        data: shots.filter(s => s.resultado === 'cesto').map(s => ({x: s.x, y: s.y})),
+                        backgroundColor: '#10b981',
+                        pointRadius: 10,
+                        pointHoverRadius: 14
+                    }, {
+                        label: 'Errou',
+                        data: shots.filter(s => s.resultado === 'falhou').map(s => ({x: s.x, y: s.y})),
+                        backgroundColor: '#ef4444',
+                        pointRadius: 10,
+                        pointHoverRadius: 14
+                    }, {
+                        label: 'Cesto',
+                        data: [{x: 0, y: 0}],
+                        backgroundColor: '#ffffff',
+                        pointRadius: 12,
+                        pointHoverRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: `Shot Chart - ${atleta.nome}`,
+                            font: { size: 20, weight: 'bold' },
+                            color: '#1E3D59'
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: { size: 14 },
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const shot = context.raw;
+                                    return context.dataset.label === 'Cesto' 
+                                        ? '🎯 Cesto' 
+                                        : ` (${shot.x}, ${shot.y}) - ${context.dataset.label === 'Acertou' ? 'Acertou' : 'Errou'}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            min: -28, max: 28,
+                            title: { display: true, text: 'Distância Horizontal (m)' },
+                            grid: { color: 'rgba(0,0,0,0.1)' }
+                        },
+                        y: {
+                            min: -10, max: 12,
+                            title: { display: true, text: 'Distância Vertical (m)' },
+                            grid: { color: 'rgba(0,0,0,0.1)' }
+                        }
+                    }
+                }
+            });
+
+            currentAtleta = atletaKey;
+        }
+
+        // Event listeners
+        document.getElementById('atleta-select').addEventListener('change', (e) => {
+            if (e.target.value) {
+                createShotChart(e.target.value);
+            }
+        });
+
+        document.getElementById('reset-view').addEventListener('click', () => {
+            document.getElementById('atleta-select').value = '';
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+            document.getElementById('stats-panel').classList.add('hidden');
+        });
+
+        // Inicializar com o primeiro atleta
+        window.addEventListener('load', () => {
+            createShotChart('igor');
+        });
+    </script>
+</body>
+</html>

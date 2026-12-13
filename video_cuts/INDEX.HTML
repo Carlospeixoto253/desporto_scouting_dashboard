@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cortes para Vídeo - Scouting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        .gradient-title {
+            background: linear-gradient(90deg, #1E3D59, #4CAF50);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- HEADER -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-6xl mx-auto px-6 py-8 text-center">
+            <h1 class="text-4xl font-bold gradient-title mb-2">🎬 Video Cuts - Scouting Dashboard</h1>
+            <p class="text-gray-600">Você encontrou todos os arquivos cortados e editáveis para vídeo!</p>
+        </div>
+    </header>
+
+    <!-- CONTROLES -->
+    <section class="max-w-6xl mx-auto px-6 py-8">
+        <div class="bg-white rounded-xl shadow p-6 mb-8">
+            <h2 class="text-2xl font-bold mb-4 text-slate-800">📋 Como Usar</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                <div>
+                    <div class="font-medium text-slate-900 mb-2">1. Abra os arquivos</div>
+                    <p class="text-slate-600">Clique em qualquer arquivo .html e abra no navegador</p>
+                </div>
+                <div>
+                    <div class="font-medium text-slate-900 mb-2">2. Grave a tela</div>
+                    <p class="text-slate-600">Use OBS, Streamlabs ou sua ferramenta de gravação favorita</p>
+                </div>
+                <div>
+                    <div class="font-medium text-slate-900 mb-2">3. Edite no software</div>
+                    <p class="text-slate-600">Corte cada tela separadamente e adicione transições</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8">
+            <p class="text-yellow-800 font-medium">💡 DICA: Use o modo "Tela Inteira" do navegador (F11) para capturar telas mais largas!</p>
+        </div>
+
+        <!-- CARD DE ARQUIVOS -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <!-- 1 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-chart-line text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">summary_cards.html</h3>
+                            <p class="text-sm text-slate-500">Tela de resumo executivo</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">KPIs animados, ranking, progresso</p>
+                    <a href="summary_cards.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 2 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-basketball-ball text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">shot_chart_interactive.html</h3>
+                            <p class="text-sm text-slate-500">Gráfico interativo de lançamentos</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">Campo de basquetebol, estatísticas</p>
+                    <a href="shot_chart_interactive.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 3 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-scale-balanced text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">comparison_split.html</h3>
+                            <p class="text-sm text-slate-500">Comparação lado a lado</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">Gráficos, veredito automático</p>
+                    <a href="comparison_split.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 4 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-record-vinyl text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">stats_overlay.html</h3>
+                            <p class="text-sm text-slate-500">Overlay em tempo real</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">Para gravar enquanto edita</p>
+                    <a href="stats_overlay.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 5 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-teal-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-file-export text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">export_tools.html</h3>
+                            <p class="text-sm text-slate-500">Ferramentas de exportação</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">CSV, JSON, relatórios</p>
+                    <a href="export_tools.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 6 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-tv text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">fullscreen_stats.html</h3>
+                            <p class="text-sm text-slate-500">Tela cheia completa</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">Layout moderno, animações</p>
+                    <a href="fullscreen_stats.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 7 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-pink-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-bolt text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">quick_transition.html</h3>
+                            <p class="text-sm text-slate-500">Transição rápida em animação</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">Para introdução do vídeo</p>
+                    <a href="quick_transition.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+
+            <!-- 8 -->
+            <div class="bg-white rounded-xl shadow card-hover">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-indigo-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-cut text-white text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-bold text-slate-800">dashboard_clipped.html</h3>
+                            <p class="text-sm text-slate-500">Dashboard principal cortado</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-xs mb-4">Tabela, filtros, gráficos</p>
+                    <a href="../dashboard_clipped.html" target="_blank" class="text-blue-500 hover:text-blue-600 text-sm font-medium">Abrir ➤</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- BOTÃO VOLTAR -->
+        <div class="text-center mt-12">
+            <a href="../" class="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium">
+                <i class="fas fa-arrow-left"></i> Voltar ao Projeto
+            </a>
+        </div>
+    </section>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-white shadow-md mt-12">
+        <div class="max-w-6xl mx-auto px-6 py-6 text-center text-slate-500 text-sm">
+            <p>🎥 Projeto de Scouting - Basquetebol em Cadeira de Rodas</p>
+            <p class="mt-1">Paraedição de vídeo - Todos os arquivos funcionam offline!</p>
+        </div>
+    </footer>
+</body>
+</html>

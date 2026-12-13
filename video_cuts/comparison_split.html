@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparação Lado a Lado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .player-1 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .player-2 { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .highlight { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- HEADER -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-6xl mx-auto px-6 py-6 text-center">
+            <h1 class="text-3xl font-bold text-slate-800">📊 Comparação Direta de Atletas</h1>
+            <p class="text-slate-600 mt-2">Lado a lado: qual atleta tem melhor desempenho?</p>
+        </div>
+    </header>
+
+    <!-- SELECAO -->
+    <section class="max-w-6xl mx-auto px-6 py-8">
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4">Selecione os atletas a comparar</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <select id="comp-player1" class="border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="igor">1. Igor Souza (JOG009)</option>
+                    <option value="leonardo">1. Leonardo Alves (JOG010)</option>
+                    <option value="zachary">1. Zachary Rocha (JOG011)</option>
+                </select>
+                <select id="comp-player2" class="border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="igor">2. Igor Souza (JOG009)</option>
+                    <option value="leonardo">2. Leonardo Alves (JOG010)</option>
+                    <option value="zachary">2. Zachary Rocha (JOG011)</option>
+                </select>
+                <button id="start-compare" class="bg-purple-500 hover:bg-purple-600 text-white rounded-lg px-4 py-2 font-medium">Iniciar Comparação</button>
+            </div>
+        </div>
+
+        <!-- CARD DE RESULTADOS -->
+        <div id="comparison-section" class="hidden">
+            <h2 class="text-2xl font-bold text-center mb-6 text-slate-800">Resultado da Comparação</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- PLAYER 1 -->
+                <div class="player-1 text-white rounded-xl shadow-xl overflow-hidden">
+                    <div class="p-6">
+                        <div class="text-center mb-4">
+                            <h3 class="text-2xl font-black mb-2" id="player1-name">Atleta 1</h3>
+                            <p class="text-white/80 text-lg" id="player1-info">Posição • Idade</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div class="bg-white/10 rounded-lg p-3">
+                                <div class="text-sm opacity-90 mb-1">Força</div>
+                                <div class="text-3xl font-bold" id="player1-forca">--</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-3">
+                                <div class="text-sm opacity-90 mb-1">Velocidade</div>
+                                <div class="text-3xl font-bold" id="player1-velocidade">--</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-3">
+                                <div class="text-sm opacity-90 mb-1">Precisão</div>
+                                <div class="text-3xl font-bold" id="player1-precisao">--</div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 text-center p-4 bg-white/10 rounded-lg">
+                            <div class="text-sm opacity-90 mb-1">MÉDIA GERAL</div>
+                            <div class="text-4xl font-black highlight" id="player1-media">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PLAYER 2 -->
+                <div class="player-2 text-white rounded-xl shadow-xl overflow-hidden">
+                    <div class="p-6">
+                        <div class="text-center mb-4">
+                            <h3 class="text-2xl font-black mb-2" id="player2-name">Atleta 2</h3>
+                            <p class="text-white/80 text-lg" id="player2-info">Posição • Idade</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div class="bg-white/10 rounded-lg p-3">
+                                <div class="text-sm opacity-90 mb-1">Força</div>
+                                <div class="text-3xl font-bold" id="player2-forca">--</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-3">
+                                <div class="text-sm opacity-90 mb-1">Velocidade</div>
+                                <div class="text-3xl font-bold" id="player2-velocidade">--</div>
+                            </div>
+                            <div class="bg-white/10 rounded-lg p-3">
+                                <div class="text-sm opacity-90 mb-1">Precisão</div>
+                                <div class="text-3xl font-bold" id="player2-precisao">--</div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 text-center p-4 bg-white/10 rounded-lg">
+                            <div class="text-sm opacity-90 mb-1">MÉDIA GERAL</div>
+                            <div class="text-4xl font-bold" id="player2-media">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VEREDICTO -->
+            <div class="mt-8 text-center">
+                <div id="veredicto" class="bg-white rounded-xl shadow-lg p-6 max-w-2xl mx-auto">
+                    <h3 class="text-2xl font-bold text-slate-800 mb-4">🏆 Veredito da Comparação</h3>
+                    <div id="veredicto-text" class="text-xl text-slate-700">Clique em "Iniciar Comparação" para ver o resultado</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const jogadores = {
+            igor: { 
+                nome: "Igor Souza", 
+                codigo: "JOG009", 
+                posicao: "Pivô", 
+                idade: 34, 
+                forca: 93, 
+                velocidade: 50, 
+                resistencia: 95, 
+                tatico: 82, 
+                tecnica: 81, 
+                aberta: 78, 
+                precisao: 90,
+                media: ((93+50+95+82+81+78+90)/7).toFixed(1)
+            },
+            leonardo: { 
+                nome: "Leonardo Alves", 
+                codigo: "JOG010", 
+                posicao: "Pivô", 
+                idade: 26, 
+                forca: 100, 
+                velocidade: 53, 
+                resistencia: 92, 
+                tatico: 85, 
+                tecnica: 71, 
+                aberta: 75, 
+                precisao: 83,
+                media: ((100+53+92+85+71+75+83)/7).toFixed(1)
+            },
+            zachary: { 
+                nome: "Zachary Rocha", 
+                codigo: "JOG011", 
+                posicao: "Pivô", 
+                idade: 35, 
+                forca: 91, 
+                velocidade: 59, 
+                resistencia: 89, 
+                tatico: 80, 
+                tecnica: 73, 
+                aberta: 81, 
+                precisao: 84,
+                media: ((91+59+89+80+73+81+84)/7).toFixed(1)
+            }
+        };
+
+        function comparePlayers() {
+            const p1 = document.getElementById('comp-player1').value;
+            const p2 = document.getElementById('comp-player2').value;
+            
+            if (!p1 || !p2) return;
+            
+            const j1 = jogadores[p1];
+            const j2 = jogadores[p2];
+            
+            // Atualizar UI do Player 1
+            document.getElementById('player1-name').textContent = j1.nome;
+            document.getElementById('player1-info').textContent = `${j1.posicao} • ${j1.idade} anos`;
+            document.getElementById('player1-forca').textContent = j1.forca;
+            document.getElementById('player1-velocidade').textContent = j1.velocidade;
+            document.getElementById('player1-precisao').textContent = j1.precisao;
+            document.getElementById('player1-media').textContent = j1.media;
+            
+            // Atualizar UI do Player 2
+            document.getElementById('player2-name').textContent = j2.nome;
+            document.getElementById('player2-info').textContent = `${j2.posicao} • ${j2.idade} anos`;
+            document.getElementById('player2-forca').textContent = j2.forca;
+            document.getElementById('player2-velocidade').textContent = j2.velocidade;
+            document.getElementById('player2-precisao').textContent = j2.precisao;
+            document.getElementById('player2-media').textContent = j2.media;
+            
+            // Veredito
+            const veredictoEl = document.getElementById('veredicto-text');
+            if (parseFloat(j1.media) > parseFloat(j2.media)) {
+                veredictoEl.innerHTML = `<span class="highlight text-green-600">${j1.nome}</span> vence a comparação com média <span class="highlight">${j1.media}</span> vs <span class="text-red-600">${j2.media}</span>`;
+            } else if (parseFloat(j2.media) > parseFloat(j1.media)) {
+                veredictoEl.innerHTML = `<span class="highlight text-green-600">${j2.nome}</span> vence a comparação com média <span class="highlight">${j2.media}</span> vs <span class="text-red-600">${j1.media}</span>`;
+            } else {
+                veredictoEl.innerHTML = `<span class="text-purple-600">Empate!</span> Ambos têm a mesma média de <span class="highlight">${j1.media}</span>`;
+            }
+            
+            document.getElementById('comparison-section').classList.remove('hidden');
+        }
+
+        document.getElementById('start-compare').addEventListener('click', comparePlayers);
+    </script>
+</body>
+</html>

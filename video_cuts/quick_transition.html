@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transição Rápida</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .quick-bg {
+            background: linear-gradient(45deg, #1E3D59, #4CAF50, #2196F3, #FF9800);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .count-up-number {
+            font-size: 6rem;
+            font-weight: 900;
+            animation: countUp 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        @keyframes countUp {
+            from { opacity: 0; transform: scale(0.5) rotate(-10deg); }
+            to { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="quick-bg text-white h-screen flex items-center justify-center">
+        <div class="text-center px-8">
+            <!-- TÍTULO -->
+            <h1 class="text-6xl font-black mb-6 fade-in">DASHBOARD SCOUTING</h1>
+            
+            <!-- SUBTÍTULO -->
+            <p class="text-3xl mb-12 text-white/90 fade-in" style="animation-delay: 0.3s">
+                Basquetebol em Cadeira de Rodas
+            </p>
+            
+            <!-- KPIs EMPATE -->
+            <div class="grid grid-cols-5 gap-8 mb-12" style="animation-delay: 0.6s">
+                <div class="text-center">
+                    <div id="q-atletas" class="count-up-number">0</div>
+                    <div class="text-xl">Atletas</div>
+                </div>
+                <div class="text-center">
+                    <div id="q-acertos" class="count-up-number">0</div>
+                    <div class="text-xl">Acertos</div>
+                </div>
+                <div class="text-center">
+                    <div id="q-erros" class="count-up-number">0</div>
+                    <div class="text-xl">Erros</div>
+                </div>
+                <div class="text-center">
+                    <div id="q-taxa" class="count-up-number">0%</div>
+                    <div class="text-xl">Taxa</div>
+                </div>
+                <div class="text-center">
+                    <div id="q-media" class="count-up-number">0</div>
+                    <div class="text-xl">Média</div>
+                </div>
+            </div>
+            
+            <!-- BOTÃO -->
+            <button onclick="location.reload()" class="px-12 py-4 bg-white text-gray-800 font-bold rounded-full text-xl shadow-2xl hover:scale-105 transition-transform" style="animation-delay: 0.9s">
+                RECARREGAR DADOS
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Valores reais dos dados
+        const atletas = 10;
+        const acertos = 45;
+        const erros = 55;
+        const taxa = 45;
+        const media = 78;
+
+        function animate(el, target, delay = 0) {
+            setTimeout(() => {
+                let start = 0;
+                const increment = target / 100;
+                const id = setInterval(() => {
+                    start += increment;
+                    if (start >= target) {
+                        el.textContent = typeof target === 'number' && target < 100 ? target + '%' : target;
+                        clearInterval(id);
+                    } else {
+                        el.textContent = Math.floor(start) + (target < 100 ? '%' : '');
+                    }
+                }, 15);
+            }, delay);
+        }
+
+        window.onload = () => {
+            animate(document.getElementById('q-atletas'), atletas, 0);
+            animate(document.getElementById('q-acertos'), acertos, 100);
+            animate(document.getElementById('q-erros'), erros, 200);
+            animate(document.getElementById('q-taxa'), taxa, 300);
+            animate(document.getElementById('q-media'), media, 400);
+        };
+    </script>
+</body>
+</html>

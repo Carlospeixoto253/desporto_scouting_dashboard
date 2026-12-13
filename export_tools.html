@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferramentas de Exportação</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .export-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- HEADER -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <h1 class="text-2xl font-bold text-gray-900">📦 Ferramentas de Exportação</h1>
+            <p class="text-gray-600 text-sm">Exporte dados para edição em vídeo</p>
+        </div>
+    </header>
+
+    <!-- CONTROLES -->
+    <section class="max-w-4xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- EXPORTAR TODOS OS ATLETAS -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h3 class="text-lg font-semibold mb-4">Exportar Todos os Atletas</h3>
+                <p class="text-gray-600 text-sm mb-4">Baixe todos os dados em formato JSON para edição</p>
+                <button id="export-all" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-medium">Exportar JSON</button>
+            </div>
+
+            <!-- EXPORTAR LANÇAMENTOS ESPECÍFICOS -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h3 class="text-lg font-semibold mb-4">Exportar Lançamentos</h3>
+                <p class="text-gray-600 text-sm mb-4">Selecione um atleta e exporte só os lançamentos</p>
+                <select id="export-shooter" class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3">
+                    <option>Selecione um atleta...</option>
+                    <option value="igor">Igor Souza</option>
+                    <option value="leonardo">Leonardo Alves</option>
+                    <option value="zachary">Zachary Rocha</option>
+                </select>
+                <button id="export-shots" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg font-medium" disabled>Exportar Lançamentos</button>
+            </div>
+
+            <!-- GERAR RELATÓRIO -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h3 class="text-lg font-semibold mb-4">Gerar Relatório</h3>
+                <p class="text-gray-600 text-sm mb-4">Crie um relatório resumido para o vídeo</p>
+                <button id="generate-report" class="w-full bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg font-medium">Gerar PDF/HTML</button>
+            </div>
+        </div>
+
+        <!-- EXPORTAR PARA CSV -->
+        <div class="mt-8 bg-white rounded-xl shadow p-6">
+            <h3 class="text-lg font-semibold mb-4">Exportar para CSV</h3>
+            <p class="text-gray-600 text-sm mb-4">Formato compatível com Excel e editores de vídeo</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="export-csv" class="flex items-center justify-center gap-3 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium">
+                    <span>📊</span> Exportar Tabela CSV
+                </button>
+                <button id="export-csv-shots" class="flex items-center justify-center gap-3 bg-amber-500 hover:bg-amber-600 text-white py-3 rounded-lg font-medium">
+                    <span>📈</span> Exportar Lançamentos CSV
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- DOWNLOADS RECENTES -->
+    <section class="max-w-4xl mx-auto px-4 pb-6">
+        <div class="bg-white rounded-xl shadow">
+            <div class="px-6 py-4 border-b">
+                <h2 class="text-lg font-semibold">📁 Arquivos Gerados</h2>
+            </div>
+            <div class="p-6" id="recent-files">
+                <p class="text-gray-600 text-center py-4">Nenhum arquivo gerado ainda.</p>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const jogadores = {
+            igor: { nome: "Igor Souza", codigo: "JOG009", posicao: "Pivô", idade: 34, velocidade: 50, forca: 93, resistencia: 95, tatico: 82, tecnica: 81, aberta: 78, precisao: 90 },
+            leonardo: { nome: "Leonardo Alves", codigo: "JOG010", posicao: "Pivô", idade: 26, velocidade: 53, forca: 100, resistencia: 92, tatico: 85, tecnica: 71, aberta: 75, precisao: 83 },
+            zachary: { nome: "Zachary Rocha", codigo: "JOG011", posicao: "Pivô", idade: 35, velocidade: 59, forca: 91, resistencia: 89, tatico: 80, tecnica: 73, aberta: 81, precisao: 84 }
+        };
+
+        const lancamentos = {
+            igor: [
+                {x: -10.59, y: 4.45, resultado: "falhou"},
+                {x: 3.44, y: 7.92, resultado: "cesto"},
+                {x: -3.47, y: -1.75, resultado: "cesto"},
+                {x: 5.48, y: 0.56, resultado: "cesto"}
+            ],
+            leonardo: [
+                {x: -1.51, y: -1.23, resultado: "cesto"},
+                {x: 4.9, y: 1.6, resultado: "cesto"},
+                {x: 7.76, y: 0.11, resultado: "cesto"}
+            ],
+            zachary: [
+                {x: 1.01, y: 1.99, resultado: "cesto"},
+                {x: -12.31, y: 6.66, resultado: "cesto"}
+            ]
+        };
+
+        let recentFiles = [];
+
+        function updateRecentFiles() {
+            const container = document.getElementById('recent-files');
+            if (recentFiles.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 text-center py-4">Nenhum arquivo gerado ainda.</p>';
+                return;
+            }
+            
+            container.innerHTML = recentFiles.map(f => `
+                <div class="p-3 border-b border-gray-100 last:border-b-0 flex justify-between items-center">
+                    <div>
+                        <div class="font-medium text-gray-800">${f.name}</div>
+                        <div class="text-xs text-gray-500">${f.date}</div>
+                    </div>
+                    <a href="${f.dataUrl}" download class="text-blue-500 hover:text-blue-600 text-sm font-medium">Baixar</a>
+                </div>
+            `).join('');
+        }
+
+        function addRecentFile(name, data) {
+            const dataUrl = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data, null, 2));
+            recentFiles.unshift({
+                name,
+                date: new Date().toLocaleString('pt-BR'),
+                dataUrl
+            });
+            if (recentFiles.length > 10) recentFiles.pop();
+            updateRecentFiles();
+        }
+
+        // Event listeners
+        document.getElementById('export-all').addEventListener('click', () => {
+            const data = { atletas: Object.values(jogadores), data_geracao: new Date().toISOString() };
+            addRecentFile('atletas_completos.json', data);
+            alert('Exportado com sucesso!');
+        });
+
+        document.getElementById('export-shots').addEventListener('click', () => {
+            const selected = document.getElementById('export-shooter').value;
+            if (!selected) return;
+            const data = { 
+                atleta: jogadores[selected],
+                lancamentos: lancamentos[selected],
+                data_geracao: new Date().toISOString()
+            };
+            addRecentFile(`${selected}_lançamentos.json`, data);
+            alert('Exportado com sucesso!');
+        });
+
+        document.getElementById('generate-report').addEventListener('click', () => {
+            const data = {
+                tipo: 'relatorio',
+                atletas: Object.values(jogadores),
+                resumo: {
+                    total_atletas: Object.keys(jogadores).length,
+                    media_geral: Object.values(jogadores).reduce((sum, j) => sum + (j.forca + j.velocidade + j.resistencia)/3, 0) / Object.keys(jogadores).length,
+                    data_geracao: new Date().toISOString()
+                }
+            };
+            addRecentFile('relatorio_scouting.json', data);
+            alert('Relatório gerado com sucesso!');
+        });
+
+        document.getElementById('export-csv').addEventListener('click', () => {
+            const csvContent = [
+                ['Código', 'Nome', 'Posição', 'Idade', 'Velocidade', 'Força', 'Resistência', 'Tático', 'Técnica', 'Aberta', 'Precisão'].join(','),
+                ...Object.values(jogadores).map(j => 
+                    [j.codigo, j.nome, j.posicao, j.idade, j.velocidade, j.forca, j.resistencia, j.tatico, j.tecnica, j.aberta, j.precisao].join(',')
+                )
+            ].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'atletas_scouting.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('export-csv-shots').addEventListener('click', () => {
+            let csvContent = 'Atleta,Código,X,Y,Resultado\n';
+            for (const [key, shots] of Object.entries(lancamentos)) {
+                const atleta = jogadores[key];
+                shots.forEach(s => {
+                    csvContent += `${atleta.nome},${atleta.codigo},${s.x},${s.y},${s.resultado}\n`;
+                });
+            }
+            
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'lançamentos_scouting.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Ativar botão de lançamentos quando atleta selecionado
+        document.getElementById('export-shooter').addEventListener('change', () => {
+            document.getElementById('export-shots').disabled = !document.getElementById('export-shooter').value;
+        });
+
+        // Inicializar
+        updateRecentFiles();
+    </script>
+</body>
+</html>
