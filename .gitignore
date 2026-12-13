@@ -35,3 +35,5 @@ build/
 *.pdf
 *.csv
 *.txt
+.vercel
+.env*
