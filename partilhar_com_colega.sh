@@ -1,23 +1,44 @@
 #!/bin/bash
-# Script para partilhar dashboard com colega
 
-echo "=== PARTILHAR DASHBOARD SCOUTING ==="
+echo "📦 A preparar pacote de partilha do Scouting Pro..."
 
-# Abre o dashboard no browser
-echo "A abrir dashboard em http://localhost:8501"
-open http://localhost:8501
+# Nome do ficheiro zip de saída
+ZIP_NAME="scouting_project_completo.zip"
 
-echo ""
-echo "PASSOS PARA PARTILHAR COM O COLEGA:"
-echo "1. O teu colega deve aceder ao mesmo URL"
-echo "2. Ou partilha a pasta com todos os ficheiros"
-echo "3. Para partilha remota, usa o comando:"
-echo "   python3 -m streamlit run app.py --server.port=8501 --server.enableCORS false"
-echo ""
-echo "PARA PARTILHA REMOTA (na mesma rede):"
-echo "   O colega acede a: http://TUO_IP:8501"
+# Ir para a pasta pai se necessário ou empacotar a pasta atual
+if [ -d "desporto_scouting_dashboard" ]; then
+    TARGET="desporto_scouting_dashboard"
+else
+    TARGET="."
+fi
 
-# Mostrar IP local
-echo ""
-echo "O teu IP local:"
-hostname -I
+# Remover zip anterior se existir
+if [ -f "../$ZIP_NAME" ]; then
+    rm "../$ZIP_NAME"
+fi
+if [ -f "$ZIP_NAME" ]; then
+    rm "$ZIP_NAME"
+fi
+
+# Criar zip
+zip -r "$ZIP_NAME" . \
+    -x "*.DS_Store" \
+    -x "__MACOSX/*" \
+    -x "*.zip" \
+    -x "*.sh"
+
+if [ $? -eq 0 ]; then
+    echo ""
+    echo "✅ Sucesso! O pacote foi criado: $ZIP_NAME"
+    echo "--------------------------------------------------"
+    echo "Podes enviar este ficheiro ('$ZIP_NAME') ao teu colega por:"
+    echo "  • AirDrop"
+    echo "  • WhatsApp / Telegram"
+    echo "  • Email ou Pen USB"
+    echo ""
+    echo "Ele só precisa de descompactar e abrir o 'dashboard.html'"
+    echo "ou o 'video_analyzer.html' diretamente no navegador dele!"
+    echo "--------------------------------------------------"
+else
+    echo "❌ Erro ao criar o pacote zip."
+fi

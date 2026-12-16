@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Scout Pro - Analisador Tático de Vídeo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <style>
+        body { background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+        .video-wrapper { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        video, iframe { width: 100%; height: 100%; display: block; border-radius: 12px; border: 0; }
+        #canvasOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+        #canvasOverlay.draw-active { pointer-events: auto; cursor: crosshair; }
+        
+        .mode-badge { font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; }
+        .mode-nav { background: #3b82f6; color: #fff; }
+        .mode-draw { background: #ef4444; color: #fff; }
+        
+        .color-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.1s; }
+        .color-dot.active { border-color: #ffffff; transform: scale(1.2); }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen">
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2 text-white">
+                    🎬 Video Scout Pro <span id="modeBadge" class="mode-badge mode-nav">Modo Navegação</span>
+                </h1>
+                <p class="text-sm text-slate-400">Análise de vídeo, suporte nativo para YouTube, MP4 local e anotações táticas</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="dashboard.html" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    ⬅️ Voltar ao Dashboard
+                </a>
+                <label class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition flex items-center gap-2">
+                    📁 Ficheiro Local (MP4)
+                    <input type="file" id="videoFileInput" accept="video/*" class="hidden" onchange="loadLocalVideo(event)">
+                </label>
+            </div>
+        </div>
+
+        <!-- Seletor de URL YouTube / Atleta -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-800/50 p-4 rounded-xl border border-slate-700/60">
+            <div>
+                <label class="block text-xs font-semibold text-red-400 mb-1">▶️ Link do YouTube ou MP4 Directo:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="videoUrlInput" placeholder="https://www.youtube.com/watch?v=..." class="w-full bg-slate-900 border border-slate-700 text-sm px-3 py-1.5 rounded-lg text-white">
+                    <button onclick="loadUrlVideo()" class="bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Carregar</button>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">🏀 Vincular a Atleta:</label>
+                <select id="atletaSelect" class="w-full bg-slate-900 border border-slate-700 text-sm px-3 py-1.5 rounded-lg text-white">
+                    <option value="">Nenhum atleta selecionado</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">⚡ Atalhos de Teclado:</label>
+                <p class="text-xs text-slate-300"><b>Espaço</b>: Play/Pause | <b>M</b>: Marcar Início | <b>N</b>: Marcar Fim | <b>D</b>: Desenhar</p>
+            </div>
+        </div>
+
+        <!-- Layout Principal (Player + Painel Lateral) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Coluna Player de Vídeo & Ferramentas -->
+            <div class="lg:col-span-2 space-y-4">
+                
+                <!-- Barra de Ferramentas de Desenho -->
+                <div class="flex flex-wrap items-center justify-between bg-slate-800 p-3 rounded-xl border border-slate-700 gap-3">
+                    <div class="flex items-center gap-2">
+                        <button id="toggleDrawBtn" onclick="toggleDrawMode()" class="bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+                            ✏️ Activar Desenho (D)
+                        </button>
+                        <div id="drawTools" class="flex items-center gap-1.5 opacity-50 pointer-events-none transition">
+                            <button class="tool-btn bg-slate-700 p-1.5 rounded text-xs active" onclick="setTool('free')">🖊️ Livre</button>
+                            <button class="tool-btn bg-slate-700 p-1.5 rounded text-xs" onclick="setTool('arrow')">➡️ Seta</button>
+                            <button class="tool-btn bg-slate-700 p-1.5 rounded text-xs" onclick="setTool('rect')">▭ Caixa</button>
+                            <button class="tool-btn bg-slate-700 p-1.5 rounded text-xs" onclick="setTool('circle')">⭕ Círculo</button>
+                        </div>
+                    </div>
+
+                    <!-- Cores -->
+                    <div id="colorPicker" class="flex items-center gap-2 opacity-50 pointer-events-none transition">
+                        <span class="text-xs text-slate-400 font-semibold">Cor:</span>
+                        <div class="color-dot active" style="background:#ef4444;" onclick="setColor('#ef4444', this)"></div>
+                        <div class="color-dot" style="background:#f59e0b;" onclick="setColor('#f59e0b', this)"></div>
+                        <div class="color-dot" style="background:#10b981;" onclick="setColor('#10b981', this)"></div>
+                        <div class="color-dot" style="background:#3b82f6;" onclick="setColor('#3b82f6', this)"></div>
+                        <div class="color-dot" style="background:#ffffff;" onclick="setColor('#ffffff', this)"></div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearCanvas()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded-lg">🗑️ Limpar</button>
+                        <button onclick="takeSnapshot()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-2 rounded-lg font-semibold">📸 Snapshot</button>
+                    </div>
+                </div>
+
+                <!-- Video Container -->
+                <div class="video-wrapper" id="videoWrapper">
+                    <video id="mainVideo" controls crossorigin="anonymous" style="display:block;">
+                        <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+                    </video>
+                    <div id="ytPlayerContainer" style="display:none; width:100%; height:100%;">
+                        <div id="ytPlayer"></div>
+                    </div>
+                    <canvas id="canvasOverlay"></canvas>
+                </div>
+
+                <!-- Controlos de Timestamp e Marcação de Clips -->
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-2">
+                        <button onclick="setInPoint()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                            🎬 Início (M): <span id="inPointDisplay" class="font-mono font-normal">0.0s</span>
+                        </button>
+                        <button onclick="setOutPoint()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                            🛑 Fim (N): <span id="outPointDisplay" class="font-mono font-normal">0.0s</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="clipLabelInput" placeholder="Ex: Cesto 3pt / Assistência" class="bg-slate-900 border border-slate-700 text-sm px-3 py-2 rounded-lg text-white w-48">
+                        <button onclick="saveClip()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition">
+                            💾 Guardar Momentos
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Coluna Lateral: Lista de Momentos Marcados -->
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col h-full space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                    <h2 class="font-bold text-lg text-white flex items-center gap-2">
+                        📋 Momentos (<span id="clipsCount">0</span>)
+                    </h2>
+                    <div class="flex gap-1">
+                        <button onclick="exportClipsJSON()" class="bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1.5 rounded text-slate-200">📥 JSON</button>
+                        <button onclick="exportFFmpegCommands()" class="bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1.5 rounded text-slate-200">⚡ FFmpeg</button>
+                    </div>
+                </div>
+
+                <!-- Lista -->
+                <div id="clipsList" class="space-y-3 overflow-y-auto flex-1 max-h-[500px] pr-1">
+                    <p class="text-sm text-slate-400 text-center py-8">Nenhum momento marcado ainda.<br>Use os botões M (Início) e N (Fim) para recortar lances!</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SCRIPT DA APLICAÇÃO -->
+    <script>
+        const video = document.getElementById('mainVideo');
+        const ytContainer = document.getElementById('ytPlayerContainer');
+        const canvas = document.getElementById('canvasOverlay');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('videoWrapper');
+
+        let activeSourceType = 'html5'; // 'html5' or 'youtube'
+        let ytPlayer = null;
+        let isDrawMode = false;
+        let isDrawing = false;
+        let currentTool = 'free'; 
+        let currentColor = '#ef4444';
+        let startX = 0, startY = 0;
+        let snapshotBg = null;
+
+        let inPoint = 0;
+        let outPoint = 0;
+        let clips = [];
+
+        // Inicialização YouTube API
+        function onYouTubeIframeAPIReady() {
+            // API pronta
+        }
+
+        function extractYouTubeId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function getCurrentTime() {
+            if (activeSourceType === 'youtube' && ytPlayer && ytPlayer.getCurrentTime) {
+                return ytPlayer.getCurrentTime();
+            }
+            return video.currentTime || 0;
+        }
+
+        function seekToTime(time) {
+            if (activeSourceType === 'youtube' && ytPlayer && ytPlayer.seekTo) {
+                ytPlayer.seekTo(time, true);
+                ytPlayer.playVideo();
+            } else {
+                video.currentTime = time;
+                video.play();
+            }
+        }
+
+        function pausePlayer() {
+            if (activeSourceType === 'youtube' && ytPlayer && ytPlayer.pauseVideo) {
+                ytPlayer.pauseVideo();
+            } else {
+                video.pause();
+            }
+        }
+
+        function playPlayer() {
+            if (activeSourceType === 'youtube' && ytPlayer && ytPlayer.playVideo) {
+                ytPlayer.playVideo();
+            } else {
+                video.play();
+            }
+        }
+
+        // Canvas Responsive
+        function resizeCanvas() {
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        video.addEventListener('loadedmetadata', resizeCanvas);
+        setTimeout(resizeCanvas, 500);
+
+        // MODOS NAVEGAÇÃO / DESENHO
+        function toggleDrawMode() {
+            isDrawMode = !isDrawMode;
+            const badge = document.getElementById('modeBadge');
+            const btn = document.getElementById('toggleDrawBtn');
+            const tools = document.getElementById('drawTools');
+            const colors = document.getElementById('colorPicker');
+
+            if (isDrawMode) {
+                pausePlayer();
+                canvas.classList.add('draw-active');
+                badge.textContent = 'Modo Desenho Tático';
+                badge.className = 'mode-badge mode-draw';
+                btn.textContent = '🛑 Fechar Desenho (D)';
+                btn.className = 'bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 transition';
+                tools.classList.remove('opacity-50', 'pointer-events-none');
+                colors.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                canvas.classList.remove('draw-active');
+                badge.textContent = 'Modo Navegação';
+                badge.className = 'mode-badge mode-nav';
+                btn.textContent = '✏️ Activar Desenho (D)';
+                btn.className = 'bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 transition';
+                tools.classList.add('opacity-50', 'pointer-events-none');
+                colors.classList.add('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('bg-blue-600', 'text-white'));
+            event.target.classList.add('bg-blue-600', 'text-white');
+        }
+
+        function setColor(color, el) {
+            currentColor = color;
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (!isDrawMode) return;
+            isDrawing = true;
+            const pos = getCanvasCoords(e);
+            startX = pos.x;
+            startY = pos.y;
+            
+            if (currentTool === 'free') {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+            } else {
+                snapshotBg = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing || !isDrawMode) return;
+            const pos = getCanvasCoords(e);
+
+            ctx.strokeStyle = currentColor;
+            ctx.fillStyle = currentColor;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+
+            if (currentTool === 'free') {
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            } else {
+                ctx.putImageData(snapshotBg, 0, 0);
+                ctx.beginPath();
+                
+                if (currentTool === 'rect') {
+                    ctx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+                } else if (currentTool === 'circle') {
+                    const radius = Math.sqrt(Math.pow(pos.x - startX, 2) + Math.pow(pos.y - startY, 2));
+                    ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                    ctx.stroke();
+                } else if (currentTool === 'arrow') {
+                    drawArrow(startX, startY, pos.x, pos.y);
+                }
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+
+        function drawArrow(fromx, fromy, tox, toy) {
+            const headlen = 14;
+            const dx = tox - fromx;
+            const dy = toy - fromy;
+            const angle = Math.atan2(dy, dx);
+            ctx.beginPath();
+            ctx.moveTo(fromx, fromy);
+            ctx.lineTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+        }
+
+        function takeSnapshot() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = wrapper.clientWidth;
+            tempCanvas.height = wrapper.clientHeight;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            if (activeSourceType === 'html5') {
+                tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+            } else {
+                tempCtx.fillStyle = '#0f172a';
+                tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            }
+            tempCtx.drawImage(canvas, 0, 0, tempCanvas.width, tempCanvas.height);
+
+            const a = document.createElement('a');
+            a.href = tempCanvas.toDataURL('image/png');
+            a.download = 'scout_frame_' + getCurrentTime().toFixed(1) + 's.png';
+            a.click();
+        }
+
+        // CARREGAR FICHEIROS E URLS
+        function loadLocalVideo(e) {
+            const file = e.target.files[0];
+            if (file) {
+                activeSourceType = 'html5';
+                ytContainer.style.display = 'none';
+                video.style.display = 'block';
+                video.src = URL.createObjectURL(file);
+                video.play();
+                clearCanvas();
+                resizeCanvas();
+            }
+        }
+
+        function loadUrlVideo() {
+            const url = document.getElementById('videoUrlInput').value.trim();
+            if (!url) return;
+
+            const ytId = extractYouTubeId(url);
+            if (ytId) {
+                activeSourceType = 'youtube';
+                video.style.display = 'none';
+                ytContainer.style.display = 'block';
+                video.pause();
+
+                if (ytPlayer) {
+                    ytPlayer.loadVideoById(ytId);
+                } else {
+                    ytPlayer = new YT.Player('ytPlayer', {
+                        videoId: ytId,
+                        playerVars: { 'autoplay': 1, 'controls': 1, 'rel': 0 },
+                        events: {
+                            'onReady': () => { resizeCanvas(); }
+                        }
+                    });
+                }
+                clearCanvas();
+            } else {
+                activeSourceType = 'html5';
+                ytContainer.style.display = 'none';
+                video.style.display = 'block';
+                video.src = url;
+                video.play();
+                clearCanvas();
+                resizeCanvas();
+            }
+        }
+
+        // MARCAÇÃO DE MOMENTOS
+        function setInPoint() {
+            inPoint = getCurrentTime();
+            document.getElementById('inPointDisplay').textContent = inPoint.toFixed(1) + 's';
+        }
+
+        function setOutPoint() {
+            outPoint = getCurrentTime();
+            document.getElementById('outPointDisplay').textContent = outPoint.toFixed(1) + 's';
+        }
+
+        function saveClip() {
+            if (outPoint <= inPoint) {
+                alert('O tempo de Fim (N) deve ser maior que o tempo de Início (M)!');
+                return;
+            }
+            const label = document.getElementById('clipLabelInput').value.trim() || ('Lance ' + (clips.length + 1));
+            const atleta = document.getElementById('atletaSelect').value;
+
+            clips.push({
+                id: Date.now(),
+                label: label,
+                atleta: atleta,
+                in: inPoint,
+                out: outPoint,
+                duration: (outPoint - inPoint).toFixed(1)
+            });
+
+            document.getElementById('clipLabelInput').value = '';
+            renderClips();
+        }
+
+        function renderClips() {
+            const list = document.getElementById('clipsList');
+            document.getElementById('clipsCount').textContent = clips.length;
+
+            if (clips.length === 0) {
+                list.innerHTML = '<p class="text-sm text-slate-400 text-center py-8">Nenhum momento marcado ainda.<br>Use M e N para recortar lances!</p>';
+                return;
+            }
+
+            list.innerHTML = clips.map((c, idx) => `
+                <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-sm text-white">${idx + 1}. ${c.label}</span>
+                        <span class="text-xs bg-blue-900/60 text-blue-300 font-mono px-2 py-0.5 rounded">${c.duration}s</span>
+                    </div>
+                    <div class="text-xs text-slate-400 flex items-center justify-between">
+                        <span>⏱️ ${c.in.toFixed(1)}s ➔ ${c.out.toFixed(1)}s</span>
+                        ${c.atleta ? `<span class="text-amber-400">👤 ${c.atleta}</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button onclick="playClip(${c.in}, ${c.out})" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-2.5 py-1 rounded flex-1">▶️ Play Lance</button>
+                        <button onclick="deleteClip(${c.id})" class="bg-rose-900/40 hover:bg-rose-800 text-rose-300 text-xs px-2.5 py-1 rounded">🗑️ Apagar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let clipLoopInterval = null;
+        function playClip(inTime, outTime) {
+            clearInterval(clipLoopInterval);
+            seekToTime(inTime);
+
+            clipLoopInterval = setInterval(() => {
+                const now = getCurrentTime();
+                if (now >= outTime) {
+                    pausePlayer();
+                    clearInterval(clipLoopInterval);
+                }
+            }, 100);
+        }
+
+        function deleteClip(id) {
+            clips = clips.filter(c => c.id !== id);
+            renderClips();
+        }
+
+        function exportClipsJSON() {
+            const blob = new Blob([JSON.stringify(clips, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'clips_scouting.json';
+            a.click();
+        }
+
+        function exportFFmpegCommands() {
+            let cmd = '# Comandos de corte automáticos (FFmpeg)\n';
+            clips.forEach((c, idx) => {
+                cmd += `ffmpeg -ss ${c.in.toFixed(2)} -i video.mp4 -to ${c.duration} -c copy clip_${idx + 1}_${c.label.replace(/\s+/g, '_')}.mp4\n`;
+            });
+
+            const blob = new Blob([cmd], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'cortar_videos.sh';
+            a.click();
+        }
+
+        // CARREGAR ATLETAS DO JSON
+        fetch('data/atletas.json')
+            .then(res => res.json())
+            .then(data => {
+                const sel = document.getElementById('atletaSelect');
+                data.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.nome;
+                    opt.textContent = a.nome + ' (' + a.posicao + ')';
+                    sel.appendChild(opt);
+                });
+            }).catch(() => {});
+
+        // TECLAS DE ATALHO
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (activeSourceType === 'youtube' && ytPlayer) {
+                    const state = ytPlayer.getPlayerState();
+                    state === 1 ? ytPlayer.pauseVideo() : ytPlayer.playVideo();
+                } else {
+                    video.paused ? video.play() : video.pause();
+                }
+            } else if (e.code === 'KeyM') {
+                setInPoint();
+            } else if (e.code === 'KeyN') {
+                setOutPoint();
+            } else if (e.code === 'KeyD') {
+                toggleDrawMode();
+            } else if (e.code === 'ArrowLeft') {
+                seekToTime(Math.max(0, getCurrentTime() - 5));
+            } else if (e.code === 'ArrowRight') {
+                seekToTime(getCurrentTime() + 5);
+            }
+        });
+    </script>
+</body>
+</html>
